@@ -12,6 +12,11 @@ npm install
 npm run pipeline -- --data <folder with the four CSV files>
 ```
 
+This creates two folders:
+
+- `output/research.duckdb`: the clean, private dataset. Written only if every privacy check passes.
+- `private/`: the raw data and the file linking made-up IDs to real ones. **Never share this folder.**
+
 ## Tests
 
 ```

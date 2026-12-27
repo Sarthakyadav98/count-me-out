@@ -15,13 +15,18 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 9 | Records after death (2,081 observations, 141 prescriptions): keep and flag `after_death`; report those over 60 days separately | 1,502 are causes of death (within 15 days), 525 are calculated yearly scores (336 of them over 60 days), and the other 54 plus all 141 prescriptions are exactly one day after. OHDSI's quality check also allows 60 days | Built |
 | 10 | Unit spelling: `[iU]/L` becomes `U/L` | Same unit, two spellings | Built |
 | 11 | Globulin labelled `g/L`: if the value is plausible as g/dL, fix the label; if plausible as g/L, divide by 10; otherwise reject. Log the original unit | 12,773 rows say g/L with values of 2.0 to 3.5, matching the 10 rows in g/dL (2.4 to 4.0). Checking the value first keeps the rule safe on another dataset | Built |
-| 12 | Compute age at each event before shifting dates | A constant shift can cross a different number of leap days, moving a birthday by a day. 83,857 observations fall within a day of a birthday, so this is a real risk | Built (age is computed; shifting comes next) |
-| 13 | Random pseudonyms and date shifts, stored in a private mapping file outside the output (replaces an earlier plan to derive them with HMAC) | HIPAA's re-identification code rule says a code must not be derived from information about the person. The mapping file keeps IDs stable between runs | Proposed |
-| 14 | Do not publish ECG waveforms (2,144 rows, 406 patients) | Studies re-identify people from ECG traces, and here every trace is unique. Counting does not need them | Proposed |
+| 12 | Compute age at each event before shifting dates | A constant shift can cross a different number of leap days, moving a birthday by a day. 83,857 observations fall within a day of a birthday, so this is a real risk | Built |
+| 13 | Random pseudonyms and date shifts, stored in a private mapping file outside the output (replaces an earlier plan to derive them with HMAC) | HIPAA's re-identification code rule says a code must not be derived from information about the person. The mapping file keeps IDs stable between runs | Built |
+| 14 | Do not publish ECG waveforms (2,144 rows, 406 patients) | Studies re-identify people from ECG traces, and here every trace is unique. Counting does not need them | Built |
 | 15 | eGFR labelled `mL/min` becomes `mL/min/{1.73_m2}` (14,640 rows) | This test code is defined per 1.73 m2 of body surface, and those rows say so in their description. Only the label was short | Built |
 | 16 | A lab value in a unit we have no rule for is rejected, not guessed | A wrong conversion would silently change results | Built |
 | 17 | HbA1c in mmol/mol is converted to %; an HbA1c outside 2 to 25% is rejected | 48 mmol/mol is a normal reading, but 48% is impossible | Built |
 | 18 | Drug names are reduced to ingredients by text rules plus a short list of brand names | 28,065 metformin rows never say just "metformin". Combination drugs keep every ingredient, so they are found under each one | Built |
+| 19 | The privacy stage lists the columns that may leave, not the ones to remove | A column added later stays private until someone decides otherwise | Built |
+| 20 | Nothing is published unless every privacy check passes, and the old copy is deleted first | A failed run must not leak, or leave stale data looking current | Built |
+| 21 | Researchers get a separate database file | The web server never opens the file holding real identities, so a bug there cannot expose them | Built |
+| 22 | Ages of 90 and over are shown as 90, and those 525 patients' birth dates are withheld | HIPAA groups them because so few people are that old. The cost: questions about ages above 90 cannot be answered | Built |
+| 23 | Shifts are 1 to 365 days, earlier or later, never 0 | Keeps dates roughly in the right period for research. The cost: the year is only hidden to within one year | Built |
 
 ## Research question: how sensitive is the answer?
 
