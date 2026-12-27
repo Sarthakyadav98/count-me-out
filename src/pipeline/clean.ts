@@ -177,7 +177,7 @@ function cleanMedications(db: Database): Promise<CleanCount> {
       ...AFTER_DEATH,
     ],
     columns: [
-      "patient_id", "ENCOUNTER AS encounter_id", "CODE AS code", "ingredients",
+      "patient_id", "ENCOUNTER AS encounter_id", "PAYER AS payer_id", "CODE AS code", "ingredients",
       "record_date AS start_date", STOP_DATE, AGE,
     ],
   });
