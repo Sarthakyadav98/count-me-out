@@ -1,6 +1,6 @@
 # Design decisions
 
-Numbers come from profiling the supplied dataset. "Proposed" means not built yet.
+Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisions are not built yet.
 
 | # | Decision | Why | Status |
 |---|---|---|---|
@@ -8,16 +8,20 @@ Numbers come from profiling the supplied dataset. "Proposed" means not built yet
 | 2 | Load every column as text first | A bad value can then be rejected with a reason, instead of failing the load or turning into NULL | Built |
 | 3 | Check DuckDB's row count against our own small CSV row counter | The loader should not be the only witness that nothing was lost; the run stops if a row is unexplained | Built |
 | 4 | Ignore unknown extra columns | An unexpected column could contain identifying data | Built |
-| 5 | Dates: keep the first 10 characters as written, no time zone conversion | The brief says to use calendar dates as written. Birth and diagnosis dates have no time; prescriptions and labs do | Proposed |
-| 6 | Remove only rows identical in every column (1,249, all in observations) | 7,241 other groups share patient, time and test but have different values. Many are valid (several symptoms at once), and we cannot tell which of two results is right, so they are kept and counted | Agreed |
-| 7 | Blank STOP means ongoing; blank UNITS is allowed for text results | Blanks have different meanings by column, so there is no blanket "fill or drop" rule | Proposed |
-| 8 | STOP before START (70 prescriptions, 33 patients, 2 to 6 days apart): keep the row, set STOP to blank, flag `stop_invalid`, log the original | Dropping loses a real prescription; swapping invents a start date. The flag stops the blank being read as "ongoing". No patient's first record of a drug is affected, so no drug count changes | Proposed |
-| 9 | Records after death (2,081 observations, 141 prescriptions): keep and flag `after_death`; report those over 60 days separately | 1,502 are causes of death (within 15 days), 525 are calculated yearly scores (336 of them over 60 days), and the other 54 plus all 141 prescriptions are exactly one day after. OHDSI's quality check also allows 60 days | Proposed |
-| 10 | Unit spelling: `[iU]/L` becomes `U/L` | Same unit, two spellings | Proposed |
-| 11 | Globulin labelled `g/L`: if the value is plausible as g/dL, fix the label; if plausible as g/L, divide by 10; otherwise reject. Log the original unit | 12,773 rows say g/L with values of 2.0 to 3.5, matching the 10 rows in g/dL (2.4 to 4.0). Checking the value first keeps the rule safe on another dataset | Agreed (value check proposed) |
-| 12 | Compute age at each event before shifting dates | A constant shift can cross a different number of leap days, moving a birthday by a day. 83,857 observations fall within a day of a birthday, so this is a real risk | Agreed |
+| 5 | Dates: keep the first 10 characters as written, no time zone conversion | The brief says to use calendar dates as written. Birth and diagnosis dates have no time; prescriptions and labs do | Built |
+| 6 | Remove only rows identical in every column (1,249, all in observations) | 7,241 other groups share patient, time and test but have different values. Many are valid (several symptoms at once), and we cannot tell which of two results is right, so they are kept and counted | Built |
+| 7 | Blank STOP means ongoing; blank UNITS is allowed for text results | Blanks have different meanings by column, so there is no blanket "fill or drop" rule | Built |
+| 8 | STOP before START (70 prescriptions, 33 patients, 2 to 6 days apart): keep the row, set STOP to blank, flag `stop_invalid`, log the original | Dropping loses a real prescription; swapping invents a start date. The flag stops the blank being read as "ongoing". No patient's first record of a drug is affected, so no drug count changes | Built |
+| 9 | Records after death (2,081 observations, 141 prescriptions): keep and flag `after_death`; report those over 60 days separately | 1,502 are causes of death (within 15 days), 525 are calculated yearly scores (336 of them over 60 days), and the other 54 plus all 141 prescriptions are exactly one day after. OHDSI's quality check also allows 60 days | Built |
+| 10 | Unit spelling: `[iU]/L` becomes `U/L` | Same unit, two spellings | Built |
+| 11 | Globulin labelled `g/L`: if the value is plausible as g/dL, fix the label; if plausible as g/L, divide by 10; otherwise reject. Log the original unit | 12,773 rows say g/L with values of 2.0 to 3.5, matching the 10 rows in g/dL (2.4 to 4.0). Checking the value first keeps the rule safe on another dataset | Built |
+| 12 | Compute age at each event before shifting dates | A constant shift can cross a different number of leap days, moving a birthday by a day. 83,857 observations fall within a day of a birthday, so this is a real risk | Built (age is computed; shifting comes next) |
 | 13 | Random pseudonyms and date shifts, stored in a private mapping file outside the output (replaces an earlier plan to derive them with HMAC) | HIPAA's re-identification code rule says a code must not be derived from information about the person. The mapping file keeps IDs stable between runs | Proposed |
 | 14 | Do not publish ECG waveforms (2,144 rows, 406 patients) | Studies re-identify people from ECG traces, and here every trace is unique. Counting does not need them | Proposed |
+| 15 | eGFR labelled `mL/min` becomes `mL/min/{1.73_m2}` (14,640 rows) | This test code is defined per 1.73 m2 of body surface, and those rows say so in their description. Only the label was short | Built |
+| 16 | A lab value in a unit we have no rule for is rejected, not guessed | A wrong conversion would silently change results | Built |
+| 17 | HbA1c in mmol/mol is converted to %; an HbA1c outside 2 to 25% is rejected | 48 mmol/mol is a normal reading, but 48% is impossible | Built |
+| 18 | Drug names are reduced to ingredients by text rules plus a short list of brand names | 28,065 metformin rows never say just "metformin". Combination drugs keep every ingredient, so they are found under each one | Built |
 
 ## Research question: how sensitive is the answer?
 
