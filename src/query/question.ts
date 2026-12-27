@@ -134,7 +134,8 @@ function checkOptions<T extends RecordBlock>(block: T, path: string): T {
   return block;
 }
 
-function* allBlocks(group: Group): Generator<PatientBlock | RecordBlock> {
+/** Every patient, diagnosis, drug and lab block, however deeply nested. */
+export function* allBlocks(group: Group): Generator<PatientBlock | RecordBlock> {
   for (const block of [...(group.all ?? []), ...(group.any ?? []), ...(group.none ?? [])]) {
     if (isGroup(block)) yield* allBlocks(block);
     else yield block;

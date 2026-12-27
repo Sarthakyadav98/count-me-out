@@ -1,7 +1,7 @@
 import type { DuckDBValue } from "@duckdb/node-api";
 
 import {
-  isGroup, type Block, type Group, type PatientBlock, type Question, type RecordBlock,
+  allBlocks, isGroup, type Block, type Group, type PatientBlock, type Question, type RecordBlock,
   type StartEvent,
 } from "./question.ts";
 
@@ -11,10 +11,13 @@ export interface Query {
 }
 
 /**
- * Turn a question into one SQL query returning the matching patient IDs.
+ * Turn a question into one SQL query with a row for every patient:
  *
- * Each block becomes a condition on a person: usually "is in this set of patients".
- * Groups join those conditions with AND, OR and NOT.
+ *   patient_id, matched, block_1, block_2, ...
+ *
+ * `matched` says whether the patient fits the whole question, and each block_N
+ * whether they fit that one block. The privacy guard needs the blocks too, to see
+ * how small a group the question can single out.
  *
  * Everything the researcher typed goes in as a parameter ($1, $2...). Only text
  * written in this file ever becomes SQL, so there is nothing to inject into.
@@ -22,11 +25,19 @@ export interface Query {
 export function buildQuery(question: Question): Query {
   const values = new Parameters();
   const start = question.start && startSql(question.start, values);
+  // Someone without the start event cannot match anything in the question.
+  const only = (condition: string): string =>
+    start ? `(start_event.patient_id IS NOT NULL AND ${condition})` : condition;
+
+  const blocks = [...allBlocks(question)].map(
+    (block, i) => `${only(blockSql(block, values))} AS block_${i + 1}`,
+  );
   const sql = `
     ${start ? `WITH start_event AS (${start})` : ""}
-    SELECT person.patient_id FROM patients AS person
-    ${start ? "JOIN start_event ON start_event.patient_id = person.patient_id" : ""}
-    WHERE ${groupSql(question, values)}`;
+    SELECT person.patient_id, ${only(`(${groupSql(question, values)})`)} AS matched,
+           ${blocks.join(", ")}
+    FROM patients AS person
+    ${start ? "LEFT JOIN start_event ON start_event.patient_id = person.patient_id" : ""}`;
   return { sql, params: values.list };
 }
 

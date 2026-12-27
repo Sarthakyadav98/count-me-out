@@ -54,7 +54,7 @@ afterAll(() => db.close());
 async function whoMatches(question: unknown): Promise<string[]> {
   const { sql, params } = buildQuery(parseQuestion(question));
   const people = await db.rows<{ name: string }>(
-    `SELECT race AS name FROM patients WHERE patient_id IN (${sql}) ORDER BY name`,
+    `SELECT race AS name FROM patients JOIN (${sql}) USING (patient_id) WHERE matched ORDER BY name`,
     params,
   );
   return people.map((person) => person.name);
