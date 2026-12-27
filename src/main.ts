@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { Database } from "./database.ts";
+import { clean, ruleCounts } from "./pipeline/clean.ts";
 import { ingest, IngestError } from "./pipeline/ingest.ts";
 
 const USAGE = "Usage: npm run pipeline -- --data <folder> [--private <folder>]";
@@ -22,6 +23,9 @@ async function main(): Promise<void> {
   try {
     console.log("Stage 1: ingest");
     console.table(await ingest(db, values.data));
+    console.log("\nStage 2: clean");
+    console.table(await clean(db));
+    console.table(await ruleCounts(db));
   } finally {
     db.close();
   }
