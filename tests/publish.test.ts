@@ -4,11 +4,9 @@ import { join } from "node:path";
 import { beforeEach, expect, test } from "vitest";
 
 import { Database } from "../src/database.ts";
-import { clean } from "../src/pipeline/clean.ts";
 import { answerHackathonQuestion } from "../src/pipeline/hackathon-question.ts";
-import { ingest } from "../src/pipeline/ingest.ts";
-import { publish, type PublishResult } from "../src/pipeline/publish.ts";
-import { dataFolder, type DataFolder } from "./data-folder.ts";
+import type { DataFolder } from "./data-folder.ts";
+import { runPipeline as runStages } from "./run-pipeline.ts";
 
 let privateDir: string;
 let outputDir: string;
@@ -19,16 +17,7 @@ beforeEach(() => {
   output = join(outputDir, "research.duckdb");
 });
 
-async function runPipeline(data: DataFolder = {}): Promise<PublishResult> {
-  const db = await Database.open();
-  try {
-    await ingest(db, dataFolder(data));
-    await clean(db);
-    return await publish(db, privateDir, outputDir);
-  } finally {
-    db.close();
-  }
-}
+const runPipeline = (data: DataFolder = {}) => runStages(data, { privateDir, outputDir });
 
 async function query<Row>(sql: string, path = output): Promise<Row[]> {
   const db = await Database.open(path);
