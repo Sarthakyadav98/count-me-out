@@ -8,6 +8,7 @@
   },
   "scripts": {
     "pipeline": "tsx src/main.ts",
+    "attack": "tsx src/attack/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
