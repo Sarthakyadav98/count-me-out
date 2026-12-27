@@ -43,14 +43,26 @@ export async function privatise(db: Database): Promise<PrivacyAction[]> {
 
   const age = `least(age, ${OLDEST_AGE})::INTEGER AS age`;
 
+  // Someone's age today would need a real calendar date, which would give away part
+  // of their shift. Their age at their own last record does not.
+  await db.run(`
+    CREATE OR REPLACE TEMP TABLE last_ages AS
+    SELECT patient_id, max(age) AS last_age FROM (
+      SELECT patient_id, age FROM clean_conditions
+      UNION ALL SELECT patient_id, age FROM clean_medications
+      UNION ALL SELECT patient_id, age FROM clean_observations
+    ) GROUP BY patient_id
+  `);
+
   // Sorting by the random ID also stops the row order from matching the input files.
   await db.run(`
     CREATE TABLE research.patients AS
     SELECT public_id AS patient_id,
            CASE WHEN NOT reached_oldest_age THEN birth_date + person_shift END AS birth_date,
            death_date + person_shift AS death_date,
+           least(last_age, ${OLDEST_AGE})::INTEGER AS age_at_last_record,
            gender, race, ethnicity, marital_status, state, flags
-    FROM clean_patients JOIN person USING (patient_id)
+    FROM clean_patients JOIN person USING (patient_id) LEFT JOIN last_ages USING (patient_id)
     ORDER BY public_id
   `);
   await db.run(`
