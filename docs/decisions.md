@@ -27,6 +27,16 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 21 | Researchers get a separate database file | The web server never opens the file holding real identities, so a bug there cannot expose them | Built |
 | 22 | Ages of 90 and over are shown as 90, and those 525 patients' birth dates are withheld | HIPAA groups them because so few people are that old. The cost: questions about ages above 90 cannot be answered | Built |
 | 23 | Shifts are 1 to 365 days, earlier or later, never 0 | Keeps dates roughly in the right period for research. The cost: the year is only hidden to within one year | Built |
+| 24 | Questions are JSON blocks joined by all / any / none, not SQL or plain English | Raw SQL cannot be made safe to accept, and an AI could misread a question and return a wrong number that looks right. The cost: only questions the blocks can express | Built |
+| 25 | An unknown field is an error, never ignored | Ignoring it would answer a different question without saying so | Built |
+| 26 | Researcher input only ever becomes an SQL parameter | There is no text to inject SQL into | Built |
+| 27 | We store age at a patient's last record, not their age today | An age tied to a real calendar date, next to a shifted birth date, would give away part of the shift | Built |
+
+## How the query engine was checked
+
+Nine questions of different kinds were answered twice: by the engine on the private
+data, and by plain Python on the raw CSV files. All nine counts matched. The tests
+repeat the same idea with four made-up patients whose answers can be worked out by hand.
 
 ## Research question: how sensitive is the answer?
 

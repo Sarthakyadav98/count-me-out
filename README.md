@@ -25,5 +25,6 @@ npm test
 
 ## Documents
 
+- [Asking a question](docs/questions.md)
 - [Design decisions](docs/decisions.md)
 - [AI log](docs/ai-log.md)
