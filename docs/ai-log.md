@@ -1,0 +1,9 @@
+# AI log
+
+Tool: Claude.
+
+| When | Used for | What it got wrong | What we changed or rejected |
+|---|---|---|---|
+| 27 Dec, data profiling | Writing SQL to profile duplicates, units and dates, and to get a baseline answer | The first cohort query crashed: it converted lab values to numbers before filtering to HbA1c, and hit the text value "Cloudy urine (finding)" | Convert safely, and keep a separate numeric column in the clean table |
+| 27 Dec, stage 1 | Drafting the ingestion code and its tests, first in Python | It chose Python before asking what the author knew best | Rewrote it in TypeScript, so one language covers everything and the author can change it live |
+| 27 Dec, privacy design | Planning fake patient IDs | It planned to compute them from the real IDs. HIPAA's re-identification code rule says a code must not be derived from the person's information | Random IDs in a private mapping file |

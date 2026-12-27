@@ -1,0 +1,11 @@
+# Patient data and anything holding real identities must never be committed.
+*.csv
+*.duckdb
+*.duckdb.wal
+private/
+output/
+coherent-clinical-data-csv/
+
+.env
+node_modules/
+dist/
