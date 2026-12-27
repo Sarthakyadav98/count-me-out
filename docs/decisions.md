@@ -31,6 +31,8 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 25 | An unknown field is an error, never ignored | Ignoring it would answer a different question without saying so | Built |
 | 26 | Researcher input only ever becomes an SQL parameter | There is no text to inject SQL into | Built |
 | 27 | We store age at a patient's last record, not their age today | An age tied to a real calendar date, next to a shifted birth date, would give away part of the shift | Built |
+| 28 | Two extra privacy rules on top of refusing counts under 10, tested by attacking ourselves | With only the brief's rule, our attacker exposed 170 of 300 patients. See [privacy.md](privacy.md) | Built |
+| 29 | A nearly repeated question gets the earlier count, marked approximate, instead of a refusal | A refusal only when the groups differ would itself reveal that they differ | Built |
 
 ## How the query engine was checked
 
