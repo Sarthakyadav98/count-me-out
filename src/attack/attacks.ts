@@ -46,7 +46,7 @@ async function count(api: Answerer, question: object): Promise<number | null> {
 }
 
 /**
- * Every attack works out how many people fit the target's description, without
+ * The counting attacks work out how many people fit the target's description, without
  * ever asking for it directly. First among everyone: it must be exactly 1. Then
  * among people with the secret: 1 means the target has it, 0 means they do not.
  */
@@ -114,6 +114,22 @@ export const ATTACKS: Attack[] = [
           await count(api, { all: [within, heavierThan(weight + 0.01)], none: [otherSex] }),
         ),
       );
+    },
+  },
+  {
+    name: "Read the refusals",
+    how: "Ignore the numbers. Leave the target out of a group, and see whether the question is refused.",
+    run: async (api, target, secret) => {
+      /** Is a group refused once the target is left out of it? */
+      const refusedWithout = async (group: Block): Promise<boolean> => {
+        await count(api, { all: [group] });
+        return (await count(api, { all: [group], none: [{ all: describe(target) }] })) === null;
+      };
+      // Refusals only mean something if they happen when the target IS in the group,
+      // and do not happen when the target is NOT. Test both with facts we know.
+      const otherSex = { patient: { sex: target.sex === "F" ? "M" : "F" } };
+      if (!(await refusedWithout(everyone)) || (await refusedWithout(otherSex))) return null;
+      return refusedWithout({ diagnosis: secret });
     },
   },
 ];

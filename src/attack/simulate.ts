@@ -1,51 +1,71 @@
 import type { Database } from "../database.ts";
-import { BasicRule, PrivacyGuard, type Answerer } from "../query/guard.ts";
+import {
+  BasicRule, CommonDefence, findMatch, PrivacyGuard, type Answerer, type FindMatch, type Match,
+} from "../query/guard.ts";
 import { ATTACKS, type Attack, type Target } from "./attacks.ts";
 
 const DIAGNOSES_KNOWN = 2;
 
+/** How an attack did against one defence. */
+export interface Score {
+  exposed: number; // the attacker worked out the secret correctly
+  wrong: number; // the attacker was sure, but mistaken
+}
+
 export interface AttackResult {
   attack: string;
   targets: number;
-  exposedByBasicRule: number;
-  exposedWithGuard: number;
+  basicRule: Score;
+  commonDefence: Score;
+  ourGuard: Score;
 }
 
 export interface Victim extends Target {
   hasSecret: boolean;
 }
 
-/** Attack the same patients twice: with only the brief's rule, then with our guard. */
+/** Run each attack on the same patients against three defences. */
 export async function simulate(
   db: Database, secret: string, targets: number, attacks: Attack[] = ATTACKS,
 ): Promise<AttackResult[]> {
   const victims = await pickVictims(db, secret, targets);
   const results: AttackResult[] = [];
   for (const attack of attacks) {
-    results.push({
+    const result: AttackResult = {
       attack: attack.name,
       targets: victims.length,
-      exposedByBasicRule: await exposed(attack, () => new BasicRule(db), victims, secret),
-      exposedWithGuard: await exposed(attack, () => new PrivacyGuard(db), victims, secret),
-    });
+      basicRule: { exposed: 0, wrong: 0 },
+      commonDefence: { exposed: 0, wrong: 0 },
+      ourGuard: { exposed: 0, wrong: 0 },
+    };
+    for (const victim of victims) {
+      // Each victim gets fresh defences with no question history. With a shared history,
+      // one attack's questions could protect the next victim by luck, flattering us.
+      const find = rememberMatches(db);
+      const attempt = async (api: Answerer, score: Score): Promise<void> => {
+        const finding = await attack.run(api, victim, secret);
+        if (finding === null) return;
+        if (finding === victim.hasSecret) score.exposed += 1;
+        else score.wrong += 1;
+      };
+      await attempt(new BasicRule(db, find), result.basicRule);
+      await attempt(new CommonDefence(db, find), result.commonDefence);
+      await attempt(new PrivacyGuard(db, find), result.ourGuard);
+    }
+    results.push(result);
   }
   return results;
 }
 
-/**
- * How many victims had their secret correctly worked out.
- *
- * Each victim gets a fresh API with no question history. With a shared history, one
- * attack's questions could protect the next victim by luck, which would flatter us.
- */
-async function exposed(
-  attack: Attack, newApi: () => Answerer, victims: Victim[], secret: string,
-): Promise<number> {
-  let found = 0;
-  for (const victim of victims) {
-    if ((await attack.run(newApi(), victim, secret)) === victim.hasSecret) found += 1;
-  }
-  return found;
+/** The three defences are asked the same questions, so each is only counted once. */
+function rememberMatches(db: Database): FindMatch {
+  const known = new Map<string, Promise<Match>>();
+  return (question) => {
+    const key = JSON.stringify(question);
+    const match = known.get(key) ?? findMatch(db, question);
+    known.set(key, match);
+    return match;
+  };
 }
 
 /** Patients in random-ID order, which is a random sample that stays the same each run. */

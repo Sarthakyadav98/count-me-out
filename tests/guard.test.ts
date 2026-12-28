@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { ATTACKS, type Target } from "../src/attack/attacks.ts";
 import { Database } from "../src/database.ts";
-import { BasicRule, PrivacyGuard, type Answer } from "../src/query/guard.ts";
+import { BasicRule, CommonDefence, PrivacyGuard, type Answer } from "../src/query/guard.ts";
 import { parseQuestion } from "../src/query/question.ts";
 import type { Row } from "./data-folder.ts";
 import { runPipeline } from "./run-pipeline.ts";
@@ -115,9 +115,10 @@ describe.each(ATTACKS)("the attack '$name'", (attack) => {
   });
 
   // Without this, a broken attack would make the guard look good.
-  test("works when the only rule is refusing counts under 10", async () => {
-    expect(await attack.run(new BasicRule(db), target(0), "secret")).toBe(true);
-    expect(await attack.run(new BasicRule(db), target(59), "secret")).toBe(false);
+  test("works against a weaker defence", async () => {
+    const weaker = () => (attack.name === "Read the refusals" ? new CommonDefence(db) : new BasicRule(db));
+    expect(await attack.run(weaker(), target(0), "secret")).toBe(true);
+    expect(await attack.run(weaker(), target(59), "secret")).toBe(false);
   });
 
   test("learns nothing from the guard", async () => {

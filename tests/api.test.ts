@@ -61,12 +61,13 @@ test("every bad input in the demo is caught or converted", async () => {
 });
 
 test.each(RESIDENTS.map((resident) => [resident.name, resident] as const))(
-  "the demo exposes %s with the basic rule, and not with the guard",
+  "the demo exposes %s with a weaker defence, and not with the guard",
   async (_name, resident) => {
     for (const attack of ATTACKS) {
       const request = { resident: resident.id, attack: attack.name };
-      const basic = await post("/api/demo/attack", { ...request, protection: "basic" });
-      expect(basic.body).toMatchObject({ finding: resident.hasSecret, correct: true });
+      const protection = attack.name === "Read the refusals" ? "common" : "basic";
+      const weaker = await post("/api/demo/attack", { ...request, protection });
+      expect(weaker.body).toMatchObject({ finding: resident.hasSecret, correct: true });
       const guarded = await post("/api/demo/attack", { ...request, protection: "guard" });
       expect(guarded.body.finding).toBeNull();
     }

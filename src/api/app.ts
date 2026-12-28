@@ -6,7 +6,7 @@ import type { Database } from "../database.ts";
 import { RESIDENTS, SECRET, type Town } from "../demo/town.ts";
 import { checkNames, loadCatalogue } from "../query/catalogue.ts";
 import { describe } from "../query/describe.ts";
-import { BasicRule, PrivacyGuard, type Answer } from "../query/guard.ts";
+import { BasicRule, CommonDefence, PrivacyGuard, type Answer } from "../query/guard.ts";
 import { parseQuestion, QuestionError, type Question } from "../query/question.ts";
 
 export interface AppOptions {
@@ -54,7 +54,7 @@ export async function createApp(options: AppOptions): Promise<Express> {
 const attackRequest = z.strictObject({
   resident: z.string(),
   attack: z.string(),
-  protection: z.enum(["basic", "guard"]),
+  protection: z.enum(["basic", "common", "guard"]),
 });
 
 /** The Attack Lab. Everything here uses the made-up town, never the research data. */
@@ -79,7 +79,8 @@ function addDemoRoutes(
       return;
     }
 
-    const api = input.data.protection === "basic" ? new BasicRule(town.db) : new PrivacyGuard(town.db);
+    const Defence = { basic: BasicRule, common: CommonDefence, guard: PrivacyGuard }[input.data.protection];
+    const api = new Defence(town.db);
     const steps: { question: string; answer: Answer }[] = [];
     const watched = {
       async ask(question: Question): Promise<Answer> {

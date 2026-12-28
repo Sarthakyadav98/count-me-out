@@ -14,7 +14,7 @@ export interface Answerer {
   ask(question: Question): Promise<Answer>;
 }
 
-interface Match {
+export interface Match {
   patients: Set<string>;
   smallestGroup: number;
   /** Who matches each block on its own, in the order allBlocks() gives them. */
@@ -28,13 +28,47 @@ interface UsedCondition {
   patients: Set<string>;
 }
 
+/** Finds who matches a question. Simulations pass one that remembers, to save time. */
+export type FindMatch = (question: Question) => Promise<Match>;
+
 /** Only the rule the brief asks for: refuse counts under 10. Used for comparison. */
 export class BasicRule implements Answerer {
-  constructor(private readonly db: Database) {}
+  constructor(
+    db: Database,
+    private readonly find: FindMatch = (question) => findMatch(db, question),
+  ) {}
 
   async ask(question: Question): Promise<Answer> {
-    const { patients } = await findMatch(this.db, question);
+    const { patients } = await this.find(question);
     return patients.size < SMALLEST_GROUP ? tooFew() : exact(patients.size);
+  }
+}
+
+/**
+ * The usual next step, also here for comparison: remember every group already counted,
+ * and refuse a new one that differs from it by 1 to 9 people.
+ *
+ * It has two holes. Three questions can be combined although no two are close. And it
+ * refuses only when leaving someone out changes the group, so the refusal is a clue.
+ */
+export class CommonDefence implements Answerer {
+  private readonly earlier: Set<string>[] = [];
+
+  constructor(
+    db: Database,
+    private readonly find: FindMatch = (question) => findMatch(db, question),
+  ) {}
+
+  async ask(question: Question): Promise<Answer> {
+    const { patients } = await this.find(question);
+    if (patients.size < SMALLEST_GROUP) return tooFew();
+    const tooClose = this.earlier.some((old) => {
+      const apart = difference(old, patients);
+      return apart > 0 && apart < SMALLEST_GROUP;
+    });
+    if (tooClose) return { status: "refused", reason: "Too close to an earlier question." };
+    this.earlier.push(patients);
+    return exact(patients.size);
   }
 }
 
@@ -59,10 +93,13 @@ export class PrivacyGuard implements Answerer {
   private readonly earlier: { key: string; patients: Set<string> }[] = [];
   private readonly used: UsedCondition[] = [];
 
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly find: FindMatch = (question) => findMatch(db, question),
+  ) {}
 
   async ask(question: Question): Promise<Answer> {
-    const { patients, smallestGroup, blocks } = await findMatch(this.db, question);
+    const { patients, smallestGroup, blocks } = await this.find(question);
     if (patients.size < SMALLEST_GROUP) return tooFew();
     if (smallestGroup < SMALLEST_GROUP) {
       return {
@@ -140,7 +177,7 @@ function peopleWith(db: Database, topic: string): Promise<number> {
   return db.count("SELECT count(*) FROM patients");
 }
 
-async function findMatch(db: Database, question: Question): Promise<Match> {
+export async function findMatch(db: Database, question: Question): Promise<Match> {
   const { sql, params } = buildQuery(question);
   const rows = await db.rows<Record<string, unknown>>(sql, params);
   const patients = new Set<string>();

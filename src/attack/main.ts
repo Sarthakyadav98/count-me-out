@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { Database } from "../database.ts";
-import { simulate } from "./simulate.ts";
+import { simulate, type Score } from "./simulate.ts";
 
 const TYPE_2_DIABETES = "44054006";
 
@@ -28,6 +28,14 @@ if (!existsSync(path)) {
   const db = await Database.open(path, { readOnly: true });
   const results = await simulate(db, values.secret, targets);
   db.close();
-  console.table(results);
+  const inWords = ({ exposed, wrong }: Score) => `${exposed}${wrong > 0 ? ` (and ${wrong} wrong)` : ""}`;
+  console.table(
+    results.map(({ attack, basicRule, commonDefence, ourGuard }) => ({
+      attack,
+      "exposed: only under 10": inWords(basicRule),
+      "exposed: common defence": inWords(commonDefence),
+      "exposed: ours": inWords(ourGuard),
+    })),
+  );
   writeFileSync(join(values.output, "attack-report.json"), JSON.stringify(results, null, 2));
 }
