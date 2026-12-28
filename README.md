@@ -57,8 +57,13 @@ counts under 10, also refusing similar questions, and our rules. See [Attacking 
 npm test
 ```
 
+269 tests. They cover every cleaning rule at its limits, a leak from each identity column, the five
+attacks, and 300 random questions answered a second time without SQL. We also planted six bugs in
+the code to check the tests: all six were caught.
+
 ## Documents
 
+- [Proposal, one page](docs/proposal.pdf)
 - [Asking a question](docs/questions.md)
 - [Design decisions](docs/decisions.md)
 - [AI log](docs/ai-log.md)
