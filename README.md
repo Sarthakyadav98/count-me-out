@@ -1,7 +1,15 @@
-# Mini Clinical Data Platform
+# Count Me Out: a mini clinical data platform
 
 Turns raw patient records into a clean, private dataset that researchers can
 count but never read. Built for the Dumroo Hackathon 2026, Problem 3.
+
+![Our attack page: one person singled out from a crowd of 604](docs/images/attack.png)
+
+**The answer to the research question is 66 patients.**
+
+Refusing small counts is not enough to keep people private. We attacked our own system in
+five ways, measured how many patients were exposed, and built a defence that holds up
+better than the common one. See [Attacking our own system](docs/privacy.md).
 
 ## Setup
 
