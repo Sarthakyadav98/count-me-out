@@ -36,6 +36,8 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 30 | The live attack demo runs on a made-up town of 604 people | Attacking the research data live would need an unprotected way in, which is exactly what we are preventing | Built |
 | 31 | The hackathon question is answered first when the server starts | Otherwise an earlier similar question could turn its exact answer into an approximate one | Built |
 | 32 | The page repeats each question in plain English | A researcher can see a misunderstanding before trusting the number | Built |
+| 33 | Withhold two quality-of-life scores, QALY and DALY (46,354 rows) | Added together they give a patient's exact age, even above 90, which would undo decision 22. We learned this from another team's public notes and confirmed it: 2,763 pairs gave an age above 90 | Built |
+| 34 | Compare against the common fix, not only against the brief's rule | Beating only the weakest defence would prove little | Built |
 
 ## How the query engine was checked
 

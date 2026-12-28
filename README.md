@@ -31,8 +31,8 @@ npm run attack -- --targets 50
 
 Or attack made-up people live on the "Attack it" page.
 
-Tries four ways of uncovering one person's diagnosis, first with only the "refuse counts
-under 10" rule, then with our extra rules. See [Attacking our own system](docs/privacy.md).
+Tries five ways of uncovering one person's diagnosis, against three defences: only refusing
+counts under 10, also refusing similar questions, and our rules. See [Attacking our own system](docs/privacy.md).
 
 ## Tests
 
