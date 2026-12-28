@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -25,16 +25,24 @@ async function main(): Promise<void> {
   const db = await Database.open(join(values.private, "working.duckdb"));
   try {
     console.log("Stage 1: ingest");
-    console.table(await ingest(db, values.data));
+    const ingested = await ingest(db, values.data);
+    console.table(ingested);
     console.log("\nStage 2: clean");
-    console.table(await clean(db));
-    console.table(await ruleCounts(db));
+    const cleaned = await clean(db);
+    const rules = await ruleCounts(db);
+    console.table(cleaned);
+    console.table(rules);
 
     console.log("\nStage 3: make private");
+    const reportPath = join(values.output, "report.json");
+    rmSync(reportPath, { force: true }); // never leave an old report beside new data
+    rmSync(join(values.output, "attack-report.json"), { force: true });
     const result = await publish(db, values.private, values.output);
     console.table(result.actions);
     console.table(result.checks);
     console.table(result.rows);
+    const report = { finishedAt: new Date().toISOString(), ingested, cleaned, rules, ...result };
+    writeFileSync(reportPath, JSON.stringify(report, null, 2));
     if (!result.published) throw new Error("A privacy check failed, so nothing was published.");
     console.log(`\nPublished ${join(values.output, "research.duckdb")}`);
   } finally {

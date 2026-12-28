@@ -106,7 +106,7 @@ export const ATTACKS: Attack[] = [
       const { weight } = target;
       if (weight === null) return null;
       const otherSex = { patient: { sex: target.sex === "F" ? "M" : "F" } };
-      const heavierThan = (kg: number): Block => ({ lab: BODY_WEIGHT, record: "latest", above: kg });
+      const heavierThan = (kg: number): Block => ({ lab: BODY_WEIGHT, record: "latest", above: Number(kg.toFixed(2)) });
       return twoSteps(secret, async (within) =>
         minus(
           await count(api, { all: [within, heavierThan(weight - 0.01)] }),

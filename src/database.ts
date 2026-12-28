@@ -7,8 +7,11 @@ export class Database {
     private readonly connection: DuckDBConnection,
   ) {}
 
-  static async open(path = ":memory:"): Promise<Database> {
-    const instance = await DuckDBInstance.create(path);
+  static async open(path = ":memory:", options: { readOnly?: boolean } = {}): Promise<Database> {
+    const instance = await DuckDBInstance.create(
+      path,
+      options.readOnly ? { access_mode: "READ_ONLY" } : {},
+    );
     return new Database(instance, await instance.connect());
   }
 

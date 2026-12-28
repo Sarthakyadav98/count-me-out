@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -25,7 +25,9 @@ if (!existsSync(path)) {
   process.exitCode = 1;
 } else {
   console.log(`Trying to uncover one diagnosis (${values.secret}) for ${targets} patients...`);
-  const db = await Database.open(path);
-  console.table(await simulate(db, values.secret, targets));
+  const db = await Database.open(path, { readOnly: true });
+  const results = await simulate(db, values.secret, targets);
   db.close();
+  console.table(results);
+  writeFileSync(join(values.output, "attack-report.json"), JSON.stringify(results, null, 2));
 }
