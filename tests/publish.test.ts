@@ -115,3 +115,36 @@ test.each<[where: string, data: DataFolder]>([
   expect(JSON.stringify(result.checks)).not.toMatch(/PERSON|999-12/); // the report must not leak it
   expect(existsSync(output)).toBe(false);
 });
+
+test.each([
+  "Id", "SSN", "DRIVERS", "PASSPORT", "FIRST", "LAST", "MAIDEN", "BIRTHPLACE", "ADDRESS", "CITY", "COUNTY", "ZIP", "LAT", "LON",
+])("a real %s that slips into the output stops publication", async (column) => {
+  const secret = "SECRET-VALUE-1";
+  const result = await runPipeline({
+    patients: [{ [column]: secret, MARITAL: secret }], // MARITAL is published
+    ...(column === "Id" && { conditions: [], medications: [], observations: [] }),
+  });
+  expect(result.published).toBe(false);
+  expect(result.checks[0]?.detail).toBe("found in patients.marital_status");
+  expect(existsSync(output)).toBe(false);
+});
+
+test("the same patient has the same made-up ID in all four tables", async () => {
+  await runPipeline();
+  const ids = await query(`SELECT DISTINCT patient_id FROM (SELECT patient_id FROM patients
+    UNION ALL SELECT patient_id FROM conditions UNION ALL SELECT patient_id FROM medications
+    UNION ALL SELECT patient_id FROM observations)`);
+  expect(ids).toHaveLength(1);
+});
+
+test("a second installation gives the same patient a different ID", async () => {
+  await runPipeline();
+  const first = await query("SELECT patient_id FROM patients");
+  await runStages({}, { privateDir: mkdtempSync(join(tmpdir(), "private-")), outputDir });
+  expect(await query("SELECT patient_id FROM patients")).not.toEqual(first);
+});
+
+test.each([[89, 89], [90, 90], [91, 90]])("someone aged %i is published as %i", async (age, published) => {
+  await runPipeline({ patients: [{ BIRTHDATE: `${2002 - age}-01-01` }] }); // the test is on 1 Jan 2002
+  expect(await query("SELECT age FROM observations")).toEqual([{ age: published }]);
+});

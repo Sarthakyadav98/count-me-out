@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { Database } from "../src/database.ts";
 import { ingest } from "../src/pipeline/ingest.ts";
+import { scanCsv } from "../src/pipeline/scan.ts";
 import { dataFolder } from "./data-folder.ts";
 
 let db: Database;
@@ -39,6 +40,21 @@ test("a line break inside quotes does not split a row", async () => {
   appendFileSync(join(folder, "conditions.csv"), '2001-01-01,,p1,e1,1,"two\nlines"\n');
   const counts = await ingest(db, folder);
   expect(counts.find((count) => count.table === "conditions")?.loaded).toBe(2);
+});
+
+test.each([
+  ["Windows line endings", "a,b\r\n1,2\r\n3,4\r\n", 2],
+  ["no line break at the end", "a,b\n1,2\n3,4", 2],
+  ["blank lines", "a,b\n1,2\n\n3,4\n\n", 2],
+  ["a line break inside quotes", 'a,b\n1,"two\nlines"\n', 1],
+  ["doubled quotes inside quotes", 'a,b\n1,"say ""hi"""\n', 1],
+  ["a byte order mark from Excel", "\uFEFFa,b\n1,2\n", 1],
+  ["quoted column names", '"a","b"\n1,2\n', 1],
+  ["only a header", "a,b\n", 0],
+])("rows are counted correctly with %s", async (_name, text, rows) => {
+  const path = join(dataFolder(), "small.csv");
+  writeFileSync(path, text);
+  expect(await scanCsv(path)).toEqual({ header: ["a", "b"], rows });
 });
 
 test("a missing file stops the run", async () => {
