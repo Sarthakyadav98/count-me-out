@@ -14,7 +14,7 @@ can ask for a large group, then the same group without that person:
 
 Every count is far above 10, so nothing is refused.
 
-## Our two extra rules
+## Our three extra rules
 
 1. **Small groups.** The blocks in a question divide patients into groups. If any group
    has 1 to 9 people, the question is refused, however large its count. The rule looks at
@@ -23,6 +23,9 @@ Every count is far above 10, so nothing is refused.
 2. **Nearly the same patients.** If the matching patients differ by fewer than 10 people
    from an earlier answer, that earlier count is repeated and marked approximate. A
    difference of 0 is treated like 1 to 9, so nobody can tell them apart.
+3. **Nearly equal limits.** "Weight above 71.2" and "weight above 71.4" may have only one
+   person between them. If a condition is that close to one already used for the same test,
+   drug or diagnosis, the question is refused.
 
 ## Results
 
@@ -44,16 +47,20 @@ each new installation attacks different patients and the numbers will vary a lit
 
 ## What still gets through
 
-**Exact measurement.** The attacker knows someone's exact weight and compares counts just
-below and just above it. Each question is broad and their answers are far apart, so
-neither rule fires. It exposed 1 of 300. Only allowing round limits would help, but would
-block normal clinical limits such as a BMI of 24.9.
+**Exact measurement, in one case.** The attacker compares counts just below and just above
+someone's exact weight. Rule 3 stops this when few people share that weight. In the one case
+that got through, 13 people weighed exactly 86.6 kg, so the limits looked safely apart. But
+the other 12 were men, and splitting by sex left one woman. Checking every pair of
+conditions would close this, at the cost of refusing many more ordinary questions.
+
+**Restarting the server.** Rules 2 and 3 remember earlier questions in memory only, so a
+restart clears them. A real deployment would store them.
 
 **Groups of 10 or more.** If all 12 people matching a description lack a disease, an
 attacker learns that about each of them.
 
 **The guard costs something.** Very specific questions are refused, and a question close
-to an earlier one gets an approximate count.
+to an earlier one gets an approximate count or a refusal.
 
 **It is not a mathematical guarantee.** These are four attacks, not every attack. The
 strongest known protection is differential privacy: adding random noise and limiting how

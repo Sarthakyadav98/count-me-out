@@ -12,7 +12,13 @@ npm install
 npm run pipeline -- --data <folder with the four CSV files>
 ```
 
-This creates two folders:
+Then open the web page at http://localhost:3000:
+
+```
+npm start
+```
+
+The pipeline creates two folders:
 
 - `output/research.duckdb`: the clean, private dataset. Written only if every privacy check passes.
 - `private/`: the raw data and the file linking made-up IDs to real ones. **Never share this folder.**
@@ -22,6 +28,8 @@ This creates two folders:
 ```
 npm run attack -- --targets 50
 ```
+
+Or attack made-up people live on the "Attack it" page.
 
 Tries four ways of uncovering one person's diagnosis, first with only the "refuse counts
 under 10" rule, then with our extra rules. See [Attacking our own system](docs/privacy.md).
