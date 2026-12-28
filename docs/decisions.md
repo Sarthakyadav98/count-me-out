@@ -39,6 +39,7 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 33 | Withhold two quality-of-life scores, QALY and DALY (46,354 rows) | Added together they give a patient's exact age, even above 90, which would undo decision 22. We learned this from another team's public notes and confirmed it: 2,763 pairs gave an age above 90 | Built |
 | 34 | Compare against the common fix, not only against the brief's rule | Beating only the weakest defence would prove little | Built |
 | 35 | The demo shows exactly who each question matches, as figures in a crowd | It makes the attack easy to see. This is safe only because the town is made up: the research API never returns who matched | Built |
+| 36 | One 3D scene (Three.js) sits behind every page, with a flat drawing as fallback | The searchlight shows the idea directly: an attack narrows the light to one person, and our protection never lets it land on fewer than ten. Pages only describe a view, so none of them depend on 3D | Built |
 
 ## How the query engine was checked
 
