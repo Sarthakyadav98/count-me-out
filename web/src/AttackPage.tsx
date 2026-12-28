@@ -6,6 +6,7 @@ import { number, PrimaryButton, Problem, Section, Table } from "./ui.tsx";
 interface Outcome {
   resident: string;
   basic: AttackRun;
+  common: AttackRun;
   guard: AttackRun;
 }
 
@@ -28,8 +29,8 @@ export function AttackPage() {
     const attack = (protection: string) =>
       postJson<AttackRun>("/api/demo/attack", { resident: residentId, attack: attackName, protection });
     try {
-      const [basic, guard] = await Promise.all([attack("basic"), attack("guard")]);
-      setOutcome({ resident: firstName, basic, guard });
+      const [basic, common, guard] = await Promise.all([attack("basic"), attack("common"), attack("guard")]);
+      setOutcome({ resident: firstName, basic, common, guard });
     } catch (reason) {
       setError(messageOf(reason));
     } finally {
@@ -70,8 +71,9 @@ export function AttackPage() {
       {error && <Problem>{error}</Problem>}
 
       {outcome && (
-        <div className="mt-10 grid gap-10 lg:grid-cols-2" aria-live="polite">
+        <div className="mt-10 grid gap-10 lg:grid-cols-3" aria-live="polite">
           <Side title="Only refusing counts under 10" run={outcome.basic} name={outcome.resident} secret={demo.secret} />
+          <Side title="Also refusing similar questions" run={outcome.common} name={outcome.resident} secret={demo.secret} />
           <Side title="With our protection" run={outcome.guard} name={outcome.resident} secret={demo.secret} />
         </div>
       )}
@@ -155,7 +157,7 @@ function Side({ title, run, name, secret }: SideProps) {
         </p>
         <p className={`mt-1 text-2xl font-bold ${exposed ? "text-exposed" : "text-scrub"}`}>
           {exposed
-            ? `Exposed in ${run.steps.length} questions`
+            ? "Exposed"
             : "The attacker learned nothing"}
         </p>
         {exposed && <Subtraction run={run} name={name} secret={secret} />}
@@ -175,6 +177,14 @@ function Side({ title, run, name, secret }: SideProps) {
 
 /** The sum that gives the person away. Half the questions are about everyone, half about the secret. */
 function Subtraction({ run, name, secret }: { run: AttackRun; name: string; secret: string }) {
+  if (run.steps.some(({ answer }) => answer.status === "refused")) {
+    return (
+      <p className="mt-3">
+        Leaving {name} out of the people with {secret} was{" "}
+        <strong>{run.finding ? "refused, so it changed the group" : "answered, so it changed nothing"}</strong>.
+      </p>
+    );
+  }
   const counts = run.steps.map(({ answer }) => (answer.status === "answered" ? answer.count : 0));
   const half = counts.length / 2;
   const sum = ([total = 0, ...parts]: number[]) => (

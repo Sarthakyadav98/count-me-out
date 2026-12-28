@@ -34,17 +34,18 @@ export function ProofPage() {
       {attack && (
         <Section
           title="What happened when we attacked it"
-          intro={`We tried to uncover one diagnosis for ${attack[0]?.targets} patients in the research data, with only the brief's rule and then with ours.`}
+          intro={`We tried to uncover one diagnosis for ${attack[0]?.targets} patients in the research data, against three defences. "Wrong" means the attacker was sure, but mistaken.`}
         >
           <Table
-            head={["Attack", "Exposed, only refusing under 10", "Exposed, with our protection"]}
+            head={["Attack", "Only refusing under 10", "Also refusing similar questions", "Our protection"]}
             rows={attack.map((result) => [
               result.attack,
-              <strong className={result.exposedByBasicRule > 0 ? "text-exposed" : "text-scrub"}>
-                {result.exposedByBasicRule} of {result.targets}</strong>,
-              <strong className={result.exposedWithGuard > 0 ? "text-exposed" : "text-scrub"}>
-                {result.exposedWithGuard} of {result.targets}
-              </strong>,
+              ...[result.basicRule, result.commonDefence, result.ourGuard].map(({ exposed, wrong }) => (
+                <span>
+                  <strong className={exposed > 0 ? "text-exposed" : "text-scrub"}>{exposed} exposed</strong>
+                  {wrong > 0 && `, ${wrong} wrong`}
+                </span>
+              )),
             ])}
           />
         </Section>
