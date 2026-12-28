@@ -183,8 +183,11 @@ function NameLabel({ figure, name }: { figure: number; name: string }) {
   const label = useRef<HTMLDivElement>(null);
   useEffect(() => world?.follow(label.current!, figure), [world, figure]);
   return (
-    <div ref={label} className="pointer-events-none fixed top-0 left-0 -z-1">
-      <span className="arrive ml-5 block bg-lamp px-3 py-1 text-xl font-bold text-night">{name}</span>
+    // The outer box hides the label when its figure is off the side of a small screen.
+    <div className="pointer-events-none fixed inset-0 -z-1 overflow-hidden">
+      <div ref={label} className="absolute top-0 left-0">
+        <span className="arrive ml-5 block bg-lamp px-3 py-1 text-xl font-bold text-night">{name}</span>
+      </div>
     </div>
   );
 }
@@ -247,15 +250,13 @@ function Verdict({ run, name, secret, isOurs }: { run: AttackRun; name: string; 
     return (
       <>
         <p className="font-display text-4xl leading-none font-bold">{name} stays hidden.</p>
-        <p className="mt-3 leading-snug text-quiet">
-          {refusal?.status === "refused" ? refusal.reason : "The counts do not point at one person."}
+        <p className="mt-3 text-lg leading-snug">
+          {refusal?.status !== "refused"
+            ? "The counts do not point at one person."
+            : isOurs
+              ? `It refuses because the question describes one person, not because of the answer. It would refuse the same way if ${name} did not have ${secret}, so you learn nothing.`
+              : refusal.reason}
         </p>
-        {isOurs && (
-          <p className="mt-3 leading-snug">
-            It refuses because the question describes one person, not because of the answer. It would refuse the
-            same way if {name} did not have {secret}, so you learn nothing.
-          </p>
-        )}
       </>
     );
   }
