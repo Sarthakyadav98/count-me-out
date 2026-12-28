@@ -13,7 +13,7 @@ beforeAll(async () => {
   const town = await buildTown();
   const app = await createApp({
     research: town.db, town, reservedQuestions: [diabetes],
-    readReports: () => ({ pipeline: null, attack: null }),
+    readReports: () => ({ pipeline: null, attack: null, demoPeople: null }),
   });
   server = app.listen(0);
   base = `http://localhost:${(server.address() as AddressInfo).port}`;

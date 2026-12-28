@@ -27,6 +27,8 @@ export interface AttackRun {
 }
 
 export interface Reports {
+  /** Set on the public demo, where every patient is made up. */
+  demoPeople: number | null;
   pipeline:
     | (PublishResult & {
         finishedAt: string;

@@ -1,0 +1,202 @@
+{
+  "finishedAt": "2026-12-28T07:49:06.697Z",
+  "ingested": [
+    {
+      "table": "patients",
+      "inFile": 3539,
+      "loaded": 3539,
+      "rejected": 0
+    },
+    {
+      "table": "conditions",
+      "inFile": 35874,
+      "loaded": 35874,
+      "rejected": 0
+    },
+    {
+      "table": "medications",
+      "inFile": 371210,
+      "loaded": 371210,
+      "rejected": 0
+    },
+    {
+      "table": "observations",
+      "inFile": 1480409,
+      "loaded": 1480409,
+      "rejected": 0
+    }
+  ],
+  "cleaned": [
+    {
+      "table": "patients",
+      "loaded": 3539,
+      "kept": 3539,
+      "rejected": 0
+    },
+    {
+      "table": "conditions",
+      "loaded": 35874,
+      "kept": 35874,
+      "rejected": 0
+    },
+    {
+      "table": "medications",
+      "loaded": 371210,
+      "kept": 371210,
+      "rejected": 0
+    },
+    {
+      "table": "observations",
+      "loaded": 1480409,
+      "kept": 1479160,
+      "rejected": 1249
+    }
+  ],
+  "rules": [
+    {
+      "table": "observations",
+      "rule": "exact_duplicate",
+      "action": "rejected",
+      "rows": 1249
+    },
+    {
+      "table": "conditions",
+      "rule": "blank_stop_means_ongoing",
+      "action": "kept and flagged",
+      "rows": 22007
+    },
+    {
+      "table": "medications",
+      "rule": "time_removed_from_date",
+      "action": "kept and flagged",
+      "rows": 371210
+    },
+    {
+      "table": "medications",
+      "rule": "blank_stop_means_ongoing",
+      "action": "kept and flagged",
+      "rows": 11819
+    },
+    {
+      "table": "medications",
+      "rule": "after_death",
+      "action": "kept and flagged",
+      "rows": 141
+    },
+    {
+      "table": "medications",
+      "rule": "stop_invalid",
+      "action": "kept and flagged",
+      "rows": 70
+    },
+    {
+      "table": "observations",
+      "rule": "time_removed_from_date",
+      "action": "kept and flagged",
+      "rows": 1479160
+    },
+    {
+      "table": "observations",
+      "rule": "blank_unit_on_text_result",
+      "action": "kept and flagged",
+      "rows": 51831
+    },
+    {
+      "table": "observations",
+      "rule": "unit_relabelled",
+      "action": "kept and flagged",
+      "rows": 27413
+    },
+    {
+      "table": "observations",
+      "rule": "conflicting_results_same_time",
+      "action": "kept and flagged",
+      "rows": 2146
+    },
+    {
+      "table": "observations",
+      "rule": "after_death",
+      "action": "kept and flagged",
+      "rows": 2081
+    },
+    {
+      "table": "observations",
+      "rule": "over_60_days_after_death",
+      "action": "kept and flagged",
+      "rows": 336
+    },
+    {
+      "table": "observations",
+      "rule": "unit_respelled",
+      "action": "kept and flagged",
+      "rows": 30
+    }
+  ],
+  "actions": [
+    {
+      "action": "Patients given a made-up ID and one date shift",
+      "rows": 3539
+    },
+    {
+      "action": "Visits and payers given a made-up ID",
+      "rows": 224656
+    },
+    {
+      "action": "Withheld ECG traces: a trace works like a fingerprint",
+      "rows": 2144
+    },
+    {
+      "action": "Withheld quality-of-life years: added to DALY they give the exact age",
+      "rows": 23177
+    },
+    {
+      "action": "Withheld disability years: added to QALY they give the exact age",
+      "rows": 23177
+    },
+    {
+      "action": "Patients who reached 90: birth date withheld, age shown as 90",
+      "rows": 525
+    }
+  ],
+  "checks": [
+    {
+      "check": "No real name, address or ID in the output",
+      "passed": true,
+      "detail": "searched 25 columns for 253,084 real values"
+    },
+    {
+      "check": "All of a patient's dates moved by the same number of days",
+      "passed": true,
+      "detail": "checked 7 date columns"
+    },
+    {
+      "check": "Every clean record is published, except the ones withheld on purpose",
+      "passed": true,
+      "detail": "checked 4 tables"
+    },
+    {
+      "check": "The research answer is the same before and after",
+      "passed": true,
+      "detail": "same answer from the clean and private data"
+    }
+  ],
+  "rows": [
+    {
+      "table": "patients",
+      "rows": 3539
+    },
+    {
+      "table": "conditions",
+      "rows": 35874
+    },
+    {
+      "table": "medications",
+      "rows": 371210
+    },
+    {
+      "table": "observations",
+      "rows": 1430662
+    }
+  ],
+  "published": true
+}

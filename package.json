@@ -11,6 +11,7 @@
     "attack": "tsx src/attack/main.ts",
     "build": "vite build web",
     "start": "npm run build && tsx src/api/server.ts",
+    "demo": "npm run build && tsx src/api/server.ts --demo",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

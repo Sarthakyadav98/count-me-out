@@ -30,7 +30,7 @@ export function AskPage({ active }: PageProps) {
   const latestAsk = useRef(0);
   const [showTotal, setShowTotal] = useState(false); // asked with nothing chosen
 
-  const patients = reports?.pipeline?.rows.find(({ table }) => table === "patients")?.rows ?? null;
+  const patients = reports?.demoPeople ?? reports?.pipeline?.rows.find(({ table }) => table === "patients")?.rows ?? null;
   const patientsPerFigure = patients ? patients / PEOPLE : null;
   const view = useMemo(() => sceneFor(reply?.answer ?? null, patientsPerFigure), [reply, patientsPerFigure]);
   useView(active, view);

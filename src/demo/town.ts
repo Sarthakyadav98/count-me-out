@@ -73,6 +73,8 @@ export interface Town {
   badInputs: BadInputResult[];
 }
 
+export const TOWN_PEOPLE = TOWN_SIZE + RESIDENTS.length;
+
 /** Write the town's files and run them through the real pipeline. */
 export async function buildTown(): Promise<Town> {
   const temporary = (name: string): string => mkdtempSync(join(tmpdir(), `town-${name}-`));

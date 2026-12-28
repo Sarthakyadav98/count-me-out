@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 
+import { useLoaded, type Reports } from "./api.ts";
 import { Logo } from "./Logo.tsx";
 import { AskPage } from "./pages/AskPage.tsx";
 import { AttackPage } from "./pages/AttackPage.tsx";
@@ -20,6 +21,7 @@ const PAGES: { path: string; title: string; view: ComponentType<PageProps> }[] =
 ];
 
 export function App() {
+  const { data: reports } = useLoaded<Reports>("/api/report");
   const path = usePath();
   const current = PAGES.find((page) => page.path === path) ?? PAGES[0]!;
   useEffect(() => {
@@ -46,6 +48,11 @@ export function App() {
             ))}
             <MotionSwitch />
           </nav>
+          {reports?.demoPeople && (
+            <p className="basis-full text-sm text-quiet">
+              Live demo with {reports.demoPeople} made-up patients. On the research data, the answer is 66.
+            </p>
+          )}
         </div>
       </header>
       <main>

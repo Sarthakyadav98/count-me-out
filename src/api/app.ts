@@ -14,7 +14,7 @@ export interface AppOptions {
   town: Town;
   /** Answered first, so a similar question can never make this one approximate. */
   reservedQuestions: unknown[];
-  readReports: () => { pipeline: unknown; attack: unknown };
+  readReports: () => { pipeline: unknown; attack: unknown; demoPeople: number | null };
   webFolder?: string;
 }
 

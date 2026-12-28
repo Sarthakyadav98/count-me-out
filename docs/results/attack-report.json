@@ -1,0 +1,82 @@
+[
+    {
+        "attack": "Subtract",
+        "targets": 300,
+        "basicRule": {
+            "exposed": 170,
+            "wrong": 0
+        },
+        "commonDefence": {
+            "exposed": 0,
+            "wrong": 0
+        },
+        "ourGuard": {
+            "exposed": 0,
+            "wrong": 0
+        }
+    },
+    {
+        "attack": "Subtract, disguised",
+        "targets": 300,
+        "basicRule": {
+            "exposed": 170,
+            "wrong": 0
+        },
+        "commonDefence": {
+            "exposed": 0,
+            "wrong": 0
+        },
+        "ourGuard": {
+            "exposed": 0,
+            "wrong": 0
+        }
+    },
+    {
+        "attack": "Three-way split",
+        "targets": 300,
+        "basicRule": {
+            "exposed": 170,
+            "wrong": 0
+        },
+        "commonDefence": {
+            "exposed": 170,
+            "wrong": 0
+        },
+        "ourGuard": {
+            "exposed": 0,
+            "wrong": 0
+        }
+    },
+    {
+        "attack": "Exact measurement",
+        "targets": 300,
+        "basicRule": {
+            "exposed": 20,
+            "wrong": 0
+        },
+        "commonDefence": {
+            "exposed": 20,
+            "wrong": 0
+        },
+        "ourGuard": {
+            "exposed": 1,
+            "wrong": 0
+        }
+    },
+    {
+        "attack": "Read the refusals",
+        "targets": 300,
+        "basicRule": {
+            "exposed": 0,
+            "wrong": 0
+        },
+        "commonDefence": {
+            "exposed": 261,
+            "wrong": 22
+        },
+        "ourGuard": {
+            "exposed": 0,
+            "wrong": 0
+        }
+    }
+]

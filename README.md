@@ -28,6 +28,9 @@ Then start the website and open http://localhost:3000:
 npm start
 ```
 
+For a public website, `npm run demo` uses 604 made-up patients instead of the research data. Its Proof
+page shows the saved totals of our real run, from `docs/results`.
+
 | Page | What it is for |
 |---|---|
 | Story | How it works, in six short scenes. Start here |
