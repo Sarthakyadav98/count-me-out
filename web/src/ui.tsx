@@ -1,5 +1,21 @@
 import type { ReactNode } from "react";
 
+export function Page({ children }: { children: ReactNode }) {
+  return <div className="mx-auto max-w-7xl px-5 md:px-8">{children}</div>;
+}
+
+/** The blue band at the top of a page. */
+export function Band({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="on-cobalt bg-cobalt text-white">
+      <Page>
+        <h1 className="max-w-4xl pt-6 text-4xl leading-[1.05] font-bold md:text-6xl">{title}</h1>
+        <div className="pt-5 pb-10">{children}</div>
+      </Page>
+    </div>
+  );
+}
+
 export function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <section className="mt-14">
@@ -41,7 +57,7 @@ export function PrimaryButton(props: { onClick: () => void; busy: boolean; child
       type="button"
       onClick={props.onClick}
       disabled={props.busy}
-      className="cursor-pointer bg-scrub px-6 py-3 text-lg font-bold text-white hover:bg-ink disabled:cursor-wait disabled:opacity-60"
+      className="cursor-pointer bg-cobalt px-6 py-3 text-lg font-bold text-white hover:bg-ink disabled:cursor-wait disabled:opacity-60"
     >
       {props.children}
     </button>

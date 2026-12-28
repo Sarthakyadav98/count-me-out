@@ -14,13 +14,15 @@ export type { Catalogue } from "../../src/query/catalogue.ts";
 
 export interface Demo {
   secret: string;
+  people: number;
   residents: { id: string; name: string; summary: string }[];
   attacks: { name: string; how: string }[];
   badInputs: BadInputResult[];
 }
 
 export interface AttackRun {
-  steps: { question: string; answer: Answer }[];
+  steps: { question: string; answer: Answer; crowd: string }[];
+  target: number; // the target's place in the crowd
   finding: boolean | null;
 }
 

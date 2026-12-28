@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
-/* Surgical green for the system, red only for a person being exposed. */
+/* Cobalt for the system. Spotlight yellow marks a person singled out, and nothing else. */
 @theme {
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --color-page: #f3f7f8;
-  --color-ink: #10222b;
-  --color-quiet: #4a5f69;
-  --color-line: #c9d6da;
-  --color-scrub: #0a5f63;
-  --color-scrub-pale: #d9ebea;
-  --color-exposed: #b3213c;
-  --color-exposed-pale: #fbe4e8;
+  --color-page: #f5f6fc;
+  --color-ink: #11163a;
+  --color-quiet: #4b5178;
+  --color-line: #cdd1e8;
+  --color-cobalt: #2336c4;
+  --color-cobalt-deep: #1a2999;
+  --color-cobalt-pale: #e2e6fb;
+  --color-spotlight: #ffd43b;
+  --color-exposed: #b8290f;
+  --color-exposed-pale: #fde7e2;
 }
 
 body {
@@ -20,20 +22,9 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-scrub);
+  outline: 3px solid var(--color-cobalt);
   outline-offset: 2px;
 }
-
-/* The black bar over a secret slides off only when an attack succeeds. */
-.redaction {
-  transition: transform 500ms ease-in-out;
-  transform-origin: right;
-}
-.redaction[data-open="true"] {
-  transform: scaleX(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .redaction {
-    transition: none;
-  }
+.on-cobalt :focus-visible {
+  outline-color: var(--color-spotlight);
 }

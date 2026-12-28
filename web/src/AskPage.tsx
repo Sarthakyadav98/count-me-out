@@ -4,7 +4,7 @@ import { messageOf, postJson, useLoaded, type Answer, type Catalogue } from "./a
 import {
   EXAMPLES, newCondition, toQuestion, type Condition, type Kind, type QuestionForm, type Rule,
 } from "./question-form.ts";
-import { number, PrimaryButton, Problem } from "./ui.tsx";
+import { Band, number, Page, PrimaryButton, Problem } from "./ui.tsx";
 
 interface Reply {
   meaning: string;
@@ -21,8 +21,8 @@ export function AskPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (loadError) return <Problem>{loadError}</Problem>;
-  if (!catalogue) return <p className="mt-10">Loading the catalogue…</p>;
+  if (loadError) return <Page><Problem>{loadError}</Problem></Page>;
+  if (!catalogue) return <Page><p className="mt-10">Loading the catalogue…</p></Page>;
 
   function change(next: QuestionForm) {
     setForm(next);
@@ -49,21 +49,22 @@ export function AskPage() {
 
   return (
     <>
-      <h1 className="mt-10 text-4xl font-bold">How many patients…</h1>
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="mr-1">Start from an example:</span>
-        {EXAMPLES.map((example) => (
-          <button
-            key={example.title}
-            type="button"
-            onClick={() => change(example.form())}
-            className="cursor-pointer border border-scrub px-3 py-1.5 text-scrub hover:bg-scrub-pale"
-          >
-            {example.title}
-          </button>
-        ))}
-      </div>
-
+      <Band title="How many patients…">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1">Start from an example:</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example.title}
+              type="button"
+              onClick={() => change(example.form())}
+              className="cursor-pointer border border-white/60 px-3 py-1.5 hover:bg-cobalt-deep"
+            >
+              {example.title}
+            </button>
+          ))}
+        </div>
+      </Band>
+      <Page>
       {json === null ? (
         <div className="mt-8">
           <Line>
@@ -91,7 +92,7 @@ export function AskPage() {
           <button
             type="button"
             onClick={() => change({ ...form, conditions: [...form.conditions, newCondition()] })}
-            className="mt-4 cursor-pointer font-bold text-scrub underline underline-offset-4"
+            className="mt-4 cursor-pointer font-bold text-cobalt underline underline-offset-4"
           >
             Add a condition
           </button>
@@ -112,7 +113,7 @@ export function AskPage() {
         <PrimaryButton onClick={ask} busy={busy}>{busy ? "Counting…" : "Count patients"}</PrimaryButton>
         <button
           type="button"
-          className="cursor-pointer text-scrub underline underline-offset-4"
+          className="cursor-pointer text-cobalt underline underline-offset-4"
           onClick={() => setJson(json === null ? JSON.stringify(toQuestion(form), null, 2) : null)}
         >
           {json === null ? "Write it as JSON instead" : "Back to the form"}
@@ -120,26 +121,27 @@ export function AskPage() {
       </div>
       {error && <Problem>{error}</Problem>}
       {reply && <Result {...reply} />}
+      </Page>
     </>
   );
 }
 
 function Result({ meaning, answer }: Reply) {
   return (
-    <section aria-live="polite" className="mt-10 border-2 border-scrub bg-white px-6 py-6">
+    <section aria-live="polite" className="mt-10 bg-cobalt px-6 py-7 text-white md:px-8">
       {answer.status === "answered" ? (
         <>
-          <p className="text-6xl font-bold">{number(answer.count)}</p>
-          <p className="mt-1 text-lg">patients{answer.approximate && ", approximately"}</p>
-          {answer.note && <p className="mt-2 max-w-prose text-quiet">{answer.note}</p>}
+          <p className="text-8xl leading-none font-bold">{number(answer.count)}</p>
+          <p className="mt-2 text-2xl">patients{answer.approximate && ", approximately"}</p>
+          {answer.note && <p className="mt-2 max-w-prose text-white/85">{answer.note}</p>}
         </>
       ) : (
         <>
-          <p className="text-3xl font-bold text-scrub">Not answered, to protect patients</p>
+          <p className="text-4xl font-bold">Not answered, to protect patients</p>
           <p className="mt-2 text-lg">{answer.reason}</p>
         </>
       )}
-      <p className="mt-5 border-t border-line pt-4 text-quiet">We understood: {meaning}</p>
+      <p className="mt-6 border-t border-white/40 pt-4 text-white/85">We understood: {meaning}</p>
     </section>
   );
 }

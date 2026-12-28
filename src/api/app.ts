@@ -1,12 +1,12 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { z } from "zod";
 
-import { ATTACKS } from "../attack/attacks.ts";
+import { ATTACKS, describeTarget } from "../attack/attacks.ts";
 import type { Database } from "../database.ts";
 import { RESIDENTS, SECRET, type Town } from "../demo/town.ts";
 import { checkNames, loadCatalogue } from "../query/catalogue.ts";
 import { describe } from "../query/describe.ts";
-import { BasicRule, CommonDefence, PrivacyGuard, type Answer } from "../query/guard.ts";
+import { BasicRule, CommonDefence, findMatch, PrivacyGuard, type Answer } from "../query/guard.ts";
 import { parseQuestion, QuestionError, type Question } from "../query/question.ts";
 
 export interface AppOptions {
@@ -41,7 +41,7 @@ export async function createApp(options: AppOptions): Promise<Express> {
     response.json(options.readReports());
   });
 
-  addDemoRoutes(app, options.town, await loadCatalogue(options.town.db));
+  await addDemoRoutes(app, options.town);
 
   if (options.webFolder) app.use(express.static(options.webFolder));
   app.use("/api", (_request, response) => {
@@ -57,13 +57,27 @@ const attackRequest = z.strictObject({
   protection: z.enum(["basic", "common", "guard"]),
 });
 
-/** The Attack Lab. Everything here uses the made-up town, never the research data. */
-function addDemoRoutes(
-  app: Express, town: Town, catalogue: Awaited<ReturnType<typeof loadCatalogue>>,
-): void {
+/**
+ * The attack demo. Everything here uses the made-up town, never the research data.
+ *
+ * To draw the crowd, these routes say exactly who matches each question. That is only
+ * acceptable because nobody in the town is real: /api/count never returns it.
+ */
+async function addDemoRoutes(app: Express, town: Town): Promise<void> {
+  const catalogue = await loadCatalogue(town.db);
+  const everyone = await town.db.rows<{ patient_id: string }>(
+    "SELECT patient_id FROM patients ORDER BY patient_id",
+  );
+  /** One character per person in the crowd: 1 if they match, 0 if not. */
+  const crowdFor = async (question: Question): Promise<string> => {
+    const { patients } = await findMatch(town.db, question);
+    return everyone.map(({ patient_id }) => (patients.has(patient_id) ? "1" : "0")).join("");
+  };
+
   app.get("/api/demo", (_request, response) => {
     response.json({
       secret: SECRET.name,
+      people: everyone.length,
       residents: RESIDENTS.map(({ id, name, summary }) => ({ id, name, summary })),
       attacks: ATTACKS.map(({ name, how }) => ({ name, how })),
       badInputs: town.badInputs,
@@ -81,16 +95,17 @@ function addDemoRoutes(
 
     const Defence = { basic: BasicRule, common: CommonDefence, guard: PrivacyGuard }[input.data.protection];
     const api = new Defence(town.db);
-    const steps: { question: string; answer: Answer }[] = [];
+    const steps: { question: string; answer: Answer; crowd: string }[] = [];
     const watched = {
       async ask(question: Question): Promise<Answer> {
         const answer = await api.ask(question);
-        steps.push({ question: describe(question, catalogue), answer });
+        steps.push({ question: describe(question, catalogue), answer, crowd: await crowdFor(question) });
         return answer;
       },
     };
     const finding = await attack.run(watched, resident, SECRET.code);
-    response.json({ steps, finding, correct: finding === null ? null : finding === resident.hasSecret });
+    const target = (await crowdFor(parseQuestion({ all: describeTarget(resident) }))).indexOf("1");
+    response.json({ steps, target, finding, correct: finding === null ? null : finding === resident.hasSecret });
   });
 }
 

@@ -1,31 +1,50 @@
 import { useLoaded, type Reports } from "./api.ts";
-import { number, Problem, Section, Table } from "./ui.tsx";
+import { Band, number, Page, Problem, Section, Table } from "./ui.tsx";
 
 const inWords = (rule: string): string => rule.replaceAll("_", " ");
 
 export function ProofPage() {
   const { data, error } = useLoaded<Reports>("/api/report");
-  if (error) return <Problem>{error}</Problem>;
-  if (!data) return <p className="mt-10">Loading the report…</p>;
+  if (error) return <Page><Problem>{error}</Problem></Page>;
+  if (!data) return <Page><p className="mt-10">Loading the report…</p></Page>;
   const { pipeline, attack } = data;
-  if (!pipeline) return <Problem>There is no report yet. Run the pipeline, then reload this page.</Problem>;
+  if (!pipeline) {
+    return <Page><Problem>There is no report yet. Run the pipeline, then reload this page.</Problem></Page>;
+  }
 
-  const rowsIn = pipeline.ingested.reduce((sum, file) => sum + file.inFile, 0);
+  const total = (rows: number[]): number => rows.reduce((sum, amount) => sum + amount, 0);
+  const rowsIn = total(pipeline.ingested.map((file) => file.inFile));
+  const clean = total(pipeline.cleaned.map((file) => file.kept));
+  const published = total(pipeline.rows.map((file) => file.rows));
+  const journey = [
+    [number(rowsIn), "rows came in"],
+    [`− ${number(rowsIn - clean)}`, "rejected, each with a reason"],
+    [`− ${number(clean - published)}`, "withheld to protect patients"],
+    [`= ${number(published)}`, "published"],
+  ] as const;
   return (
     <>
-      <h1 className="mt-10 max-w-3xl text-4xl leading-tight font-bold">
-        {number(rowsIn)} rows came in. Every one is accounted for.
-      </h1>
-      <p className="mt-3 text-quiet">
-        From the pipeline run on {new Date(pipeline.finishedAt).toLocaleString("en-IN")}
-      </p>
+      <Band title="Every row is accounted for.">
+        <dl className="flex flex-wrap gap-x-12 gap-y-6">
+          {journey.map(([amount, meaning]) => (
+            <div key={meaning} className="flex flex-col-reverse">
+              <dt className="text-white/85">{meaning}</dt>
+              <dd className="text-4xl font-bold">{amount}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-6 text-white/85">
+          From the pipeline run on {new Date(pipeline.finishedAt).toLocaleString("en-IN")}
+        </p>
+      </Band>
+      <Page>
 
       <Section title="Checks before publishing" intro="If any of these fails, nothing is published.">
         <Table
           head={["Check", "Result", "How it was checked"]}
           rows={pipeline.checks.map(({ check, passed, detail }) => [
             check,
-            <strong className={passed ? "text-scrub" : "text-exposed"}>{passed ? "Passed" : "Failed"}</strong>,
+            <strong className={passed ? "text-cobalt" : "text-exposed"}>{passed ? "Passed" : "Failed"}</strong>,
             detail,
           ])}
         />
@@ -42,7 +61,7 @@ export function ProofPage() {
               result.attack,
               ...[result.basicRule, result.commonDefence, result.ourGuard].map(({ exposed, wrong }) => (
                 <span>
-                  <strong className={exposed > 0 ? "text-exposed" : "text-scrub"}>{exposed} exposed</strong>
+                  <strong className={exposed > 0 ? "text-exposed" : "text-cobalt"}>{exposed} exposed</strong>
                   {wrong > 0 && `, ${wrong} wrong`}
                 </span>
               )),
@@ -80,6 +99,7 @@ export function ProofPage() {
           rows={pipeline.actions.map(({ action, rows }) => [action, number(rows)])}
         />
       </Section>
+      </Page>
     </>
   );
 }

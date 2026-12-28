@@ -27,7 +27,7 @@ const BODY_WEIGHT = "29463-7";
 const everyone: Block = { patient: { ageAtLastRecord: { min: 0 } } };
 
 /** The blocks that together describe the target. */
-function describe(target: Target): Block[] {
+export function describeTarget(target: Target): Block[] {
   const age = target.ageAtLastRecord;
   return [
     { patient: { sex: target.sex } },
@@ -70,7 +70,7 @@ export const ATTACKS: Attack[] = [
       twoSteps(secret, async (within) =>
         minus(
           await count(api, { all: [within] }),
-          await count(api, { all: [within], none: [{ all: describe(target) }] }),
+          await count(api, { all: [within], none: [{ all: describeTarget(target) }] }),
         ),
       ),
   },
@@ -81,7 +81,7 @@ export const ATTACKS: Attack[] = [
       twoSteps(secret, async (within) =>
         minus(
           await count(api, { all: [within] }),
-          await count(api, { any: describe(target).map((block) => ({ all: [within], none: [block] })) }),
+          await count(api, { any: describeTarget(target).map((block) => ({ all: [within], none: [block] })) }),
         ),
       ),
   },
@@ -94,7 +94,7 @@ export const ATTACKS: Attack[] = [
         minus(
           await count(api, { all: [within] }),
           await count(api, { all: [within, otherSex] }),
-          await count(api, { all: [within], none: [otherSex, { all: describe(target) }] }),
+          await count(api, { all: [within], none: [otherSex, { all: describeTarget(target) }] }),
         ),
       );
     },
@@ -123,7 +123,7 @@ export const ATTACKS: Attack[] = [
       /** Is a group refused once the target is left out of it? */
       const refusedWithout = async (group: Block): Promise<boolean> => {
         await count(api, { all: [group] });
-        return (await count(api, { all: [group], none: [{ all: describe(target) }] })) === null;
+        return (await count(api, { all: [group], none: [{ all: describeTarget(target) }] })) === null;
       };
       // Refusals only mean something if they happen when the target IS in the group,
       // and do not happen when the target is NOT. Test both with facts we know.
