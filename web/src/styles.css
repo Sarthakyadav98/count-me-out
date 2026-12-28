@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Surgical green for the system, red only for a person being exposed. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --color-page: #f3f7f8;
+  --color-ink: #10222b;
+  --color-quiet: #4a5f69;
+  --color-line: #c9d6da;
+  --color-scrub: #0a5f63;
+  --color-scrub-pale: #d9ebea;
+  --color-exposed: #b3213c;
+  --color-exposed-pale: #fbe4e8;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-scrub);
+  outline-offset: 2px;
+}
+
+/* The black bar over a secret slides off only when an attack succeeds. */
+.redaction {
+  transition: transform 500ms ease-in-out;
+  transform-origin: right;
+}
+.redaction[data-open="true"] {
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .redaction {
+    transition: none;
+  }
+}
