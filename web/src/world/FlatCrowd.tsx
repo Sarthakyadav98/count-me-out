@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A crowd with one figure for each person. Figures are lit, dimmed or put under the
+ * A flat drawing of the crowd, for browsers that cannot draw the 3D world. One figure is
+ * one person. Figures are lit, dimmed or put under the
  * spotlight, and glide from one state to the next.
  */
 
@@ -19,7 +20,7 @@ interface Figure {
 const YELLOW = [255, 212, 59];
 const GLIDE = 0.14; // share of the remaining distance covered in each frame
 
-export function Crowd({ people, view, description }: { people: number; view: CrowdView; description: string }) {
+export function FlatCrowd({ people, view, description }: { people: number; view: CrowdView; description: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const figures = useRef<Figure[]>([]);
   const latestView = useRef(view);

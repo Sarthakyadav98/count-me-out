@@ -1,30 +1,76 @@
 @import "tailwindcss";
 
-/* Cobalt for the system. Spotlight yellow marks a person singled out, and nothing else. */
+/* Night, moonlight and one yellow lamp. Yellow marks what the light falls on. */
 @theme {
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --color-page: #f5f6fc;
-  --color-ink: #11163a;
-  --color-quiet: #4b5178;
-  --color-line: #cdd1e8;
-  --color-cobalt: #2336c4;
-  --color-cobalt-deep: #1a2999;
-  --color-cobalt-pale: #e2e6fb;
-  --color-spotlight: #ffd43b;
-  --color-exposed: #b8290f;
-  --color-exposed-pale: #fde7e2;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-night: #0a0f2e;
+  --color-deep: #141b4d;
+  --color-moon: #e6eaff;
+  --color-quiet: #a9b4ea;
+  --color-line: #3a4591;
+  --color-lamp: #ffd43b;
+  --color-alarm: #ff8a75;
 }
 
+html {
+  background: var(--color-night);
+  scrollbar-color: var(--color-line) var(--color-night);
+}
 body {
-  background: var(--color-page);
-  color: var(--color-ink);
+  color: var(--color-moon);
   font-variant-numeric: tabular-nums;
 }
-
-:focus-visible {
-  outline: 3px solid var(--color-cobalt);
-  outline-offset: 2px;
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
-.on-cobalt :focus-visible {
-  outline-color: var(--color-spotlight);
+select,
+option {
+  color-scheme: dark;
+}
+:focus-visible {
+  outline: 3px solid var(--color-lamp);
+  outline-offset: 3px;
+}
+
+/* Text over the 3D scene stays readable without boxing it in. */
+.over-scene {
+  text-shadow: 0 0 24px var(--color-night), 0 0 6px var(--color-night);
+}
+
+/* Darkens one side of the scene behind text, fading out above and below. */
+.shade-left,
+.shade-right {
+  position: relative;
+}
+.shade-left::before,
+.shade-right::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to right, var(--color-night) 5%, rgb(10 15 46 / 0.75) 34%, transparent 62%);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.shade-right::before {
+  transform: scaleX(-1);
+}
+
+/* A page arrives as the camera moves, not as a flash. */
+.arrive {
+  animation: arrive 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive {
+    animation: none;
+  }
 }
