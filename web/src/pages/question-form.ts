@@ -76,8 +76,37 @@ export const EXAMPLES: { title: string; form: () => QuestionForm }[] = [
   },
 ];
 
+/** What still needs filling in, in words that match the form. Null when it is ready.
+ *  This is only to help: the API checks every question again. */
+export function whatIsMissing({ startDrug, conditions }: QuestionForm): string | null {
+  if (!startDrug && conditions.length === 0) {
+    return "Your question is empty. Pick a drug, or press “Add a condition” to say who to count.";
+  }
+  for (const c of conditions) {
+    if (!startDrug && (c.timing || (c.kind === "patient" && c.ageWhen === "ageAtStart" && (c.ageMin || c.ageMax)))) {
+      return "One condition depends on when a drug was started. Pick that drug on the first line, or remove the condition.";
+    }
+    if (c.kind === "patient") {
+      if (!c.sex && !c.ageMin && !c.ageMax) return "Choose a sex or an age for the person, or remove that condition.";
+      if (![c.ageMin, c.ageMax].every(isAge)) return "Ages need to be whole numbers from 0 to 90.";
+    } else if (!c.code) {
+      const name = c.kind === "lab" ? "test" : c.kind;
+      return `One condition still says “choose…”. Pick a ${name}, or remove that condition.`;
+    }
+    if (c.withinDays && !(Number.isInteger(Number(c.withinDays)) && Number(c.withinDays) > 0)) {
+      return "The number of days needs to be a whole number, 1 or more.";
+    }
+  }
+  return null;
+}
+
+const isAge = (text: string): boolean =>
+  text === "" || (Number.isInteger(Number(text)) && Number(text) >= 0 && Number(text) <= 90);
+
 export function toQuestion(form: QuestionForm): object {
   const blocks = (rule: Rule) => form.conditions.filter((c) => c.rule === rule).map(toBlock);
+  // Only a drug was picked: count everyone who ever took it.
+  if (form.startDrug && form.conditions.length === 0) return { all: [{ drug: form.startDrug }] };
   const question: Record<string, unknown> = {};
   if (form.startDrug) question["start"] = { drug: form.startDrug, record: "first" };
   for (const rule of ["all", "any", "none"] as const) {

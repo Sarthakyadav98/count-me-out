@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PageProps } from "../App.tsx";
 import { messageOf, postJson, useLoaded, type Answer, type Catalogue, type Reports } from "../api.ts";
 import {
-  EXAMPLES, newCondition, toQuestion, type Condition, type Kind, type QuestionForm, type Rule,
+  EXAMPLES, newCondition, toQuestion, whatIsMissing, type Condition, type Kind, type QuestionForm, type Rule,
 } from "./question-form.ts";
 import { Loading, number, PrimaryButton, Problem } from "../ui.tsx";
 import { PEOPLE, type View } from "../world/world.ts";
@@ -45,9 +45,11 @@ export function AskPage({ active }: PageProps) {
   }
 
   async function ask() {
-    setBusy(true);
     setError(null);
     setReply(null);
+    const missing = json === null ? whatIsMissing(form) : null;
+    if (missing) return setError(missing);
+    setBusy(true);
     try {
       setReply(await postJson<Reply>("/api/count", json === null ? toQuestion(form) : JSON.parse(json)));
     } catch (reason) {
