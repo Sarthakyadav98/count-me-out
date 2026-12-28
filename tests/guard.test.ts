@@ -95,6 +95,19 @@ test("nearly the same patients as an earlier question get that earlier count", a
   expect(repeated).toEqual(first);
 });
 
+const weightAbove = (kg: number) => ({ all: [{ lab: "29463-7", above: kg }] });
+const weightBelow = (kg: number) => ({ all: [{ lab: "29463-7", below: kg }] });
+
+test.each<[name: string, second: object, refused: boolean]>([
+  ["one person between them", weightAbove(76.5), true],
+  ["one person between them, from the other side", weightBelow(74.5), true],
+  ["the same limit", weightAbove(75.5), false],
+  ["twenty people between them", weightAbove(95.5), false],
+])("after 'weight above 75.5', a limit with %s", async (_name, second, refused) => {
+  const [, answer] = await askAll(weightAbove(75.5), second);
+  expect(answer?.status).toBe(refused ? "refused" : "answered");
+});
+
 describe.each(ATTACKS)("the attack '$name'", (attack) => {
   const target = (i: number): Target => ({
     sex: isWoman(i) ? "F" : "M", race: "white", ethnicity: "nonhispanic", alive: true,
@@ -107,8 +120,7 @@ describe.each(ATTACKS)("the attack '$name'", (attack) => {
     expect(await attack.run(new BasicRule(db), target(59), "secret")).toBe(false);
   });
 
-  // "Exact measurement" can still get through: see docs/privacy.md.
-  test.skipIf(attack.name === "Exact measurement")("learns nothing from the guard", async () => {
+  test("learns nothing from the guard", async () => {
     expect(await attack.run(new PrivacyGuard(db), target(0), "secret")).toBeNull();
     expect(await attack.run(new PrivacyGuard(db), target(59), "secret")).toBeNull();
   });

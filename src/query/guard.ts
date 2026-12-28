@@ -1,6 +1,6 @@
 import type { Database } from "../database.ts";
 import { buildQuery } from "./build-sql.ts";
-import type { Question } from "./question.ts";
+import { allBlocks, type PatientBlock, type Question, type RecordBlock } from "./question.ts";
 
 /** The smallest group of patients we will say anything about. */
 export const SMALLEST_GROUP = 10;
@@ -17,6 +17,15 @@ export interface Answerer {
 interface Match {
   patients: Set<string>;
   smallestGroup: number;
+  /** Who matches each block on its own, in the order allBlocks() gives them. */
+  blocks: Set<string>[];
+}
+
+/** One condition from an answered question, and who matched it. */
+interface UsedCondition {
+  topic: string; // what it is about, e.g. "lab 4548-4"
+  key: string;
+  patients: Set<string>;
 }
 
 /** Only the rule the brief asks for: refuse counts under 10. Used for comparison. */
@@ -30,7 +39,7 @@ export class BasicRule implements Answerer {
 }
 
 /**
- * The brief's rule, plus two that stop someone combining several answers.
+ * The brief's rule, plus three that stop someone combining several answers.
  *
  * 1. Small groups: the blocks in a question divide patients into groups ("woman,
  *    62, asthma", "woman, 62, no asthma"...). If any of those groups has 1 to 9
@@ -41,14 +50,19 @@ export class BasicRule implements Answerer {
  * 2. Near-identical groups: if the matching patients differ by fewer than 10 people
  *    from an earlier answer, that earlier count is repeated and marked approximate.
  *    A difference of 0 is treated the same as 1 to 9, so nobody can tell them apart.
+ *
+ * 3. Nearly equal limits: "weight above 71.2" and "weight above 71.4" may have only
+ *    one person between them. If a condition is that close to one already used for
+ *    the same test, drug or diagnosis, the question is refused.
  */
 export class PrivacyGuard implements Answerer {
   private readonly earlier: { key: string; patients: Set<string> }[] = [];
+  private readonly used: UsedCondition[] = [];
 
   constructor(private readonly db: Database) {}
 
   async ask(question: Question): Promise<Answer> {
-    const { patients, smallestGroup } = await findMatch(this.db, question);
+    const { patients, smallestGroup, blocks } = await findMatch(this.db, question);
     if (patients.size < SMALLEST_GROUP) return tooFew();
     if (smallestGroup < SMALLEST_GROUP) {
       return {
@@ -58,6 +72,24 @@ export class PrivacyGuard implements Answerer {
           "patients. Try fewer or broader conditions.",
       };
     }
+
+    const conditions = [...allBlocks(question)].map((block, i) => ({
+      topic: topicOf(block),
+      key: JSON.stringify([question.start, block]),
+      patients: blocks[i] ?? new Set<string>(),
+    }));
+    for (const condition of conditions) {
+      if (await this.isNearlyUsed(condition)) {
+        return {
+          status: "refused",
+          reason:
+            `Fewer than ${SMALLEST_GROUP} patients separate one of these conditions from a condition in an ` +
+            "earlier question. Use the same limits as before, or ones further apart.",
+        };
+      }
+    }
+    // From here on the question is answered, so its conditions count as used.
+    this.used.push(...conditions.filter(({ key }) => !this.used.some((old) => old.key === key)));
 
     const key = JSON.stringify(question);
     if (this.earlier.some((answer) => answer.key === key)) return exact(patients.size);
@@ -73,6 +105,39 @@ export class PrivacyGuard implements Answerer {
     this.earlier.push({ key, patients });
     return exact(patients.size);
   }
+
+  /**
+   * True if 1 to 9 patients separate this condition from an earlier one on the same
+   * topic. "Above 71.4" and "below 71.2" also count: between them they cover everyone
+   * weighed except the person in the gap.
+   */
+  private async isNearlyUsed({ topic, key, patients }: UsedCondition): Promise<boolean> {
+    const others = this.used.filter((old) => old.topic === topic && old.key !== key);
+    if (others.length === 0) return false;
+    const everyone = await peopleWith(this.db, topic);
+    const isTiny = (people: number): boolean => people > 0 && people < SMALLEST_GROUP;
+    return others.some((old) => {
+      const apart = difference(old.patients, patients);
+      return isTiny(apart) || isTiny(everyone - apart);
+    });
+  }
+}
+
+function topicOf(block: PatientBlock | RecordBlock): string {
+  if ("diagnosis" in block) return `diagnosis ${block.diagnosis}`;
+  if ("drug" in block) return `drug ${block.drug.toLowerCase()}`;
+  return "lab" in block ? `lab ${block.lab}` : "patient";
+}
+
+/** How many patients have any record on this topic. */
+function peopleWith(db: Database, topic: string): Promise<number> {
+  const [kind, code] = [topic.split(" ", 1)[0], topic.slice(topic.indexOf(" ") + 1)];
+  const count = (table: string, condition: string): Promise<number> =>
+    db.count(`SELECT count(DISTINCT patient_id) FROM ${table} WHERE ${condition}`, [code]);
+  if (kind === "diagnosis") return count("conditions", "code = $1");
+  if (kind === "drug") return count("medications", "list_contains(ingredients, $1)");
+  if (kind === "lab") return count("observations", "code = $1");
+  return db.count("SELECT count(*) FROM patients");
 }
 
 async function findMatch(db: Database, question: Question): Promise<Match> {
@@ -80,12 +145,16 @@ async function findMatch(db: Database, question: Question): Promise<Match> {
   const rows = await db.rows<Record<string, unknown>>(sql, params);
   const patients = new Set<string>();
   const groups = new Map<string, number>();
-  for (const { patient_id, matched, ...blocks } of rows) {
-    if (matched) patients.add(patient_id as string);
-    const group = Object.values(blocks).join();
+  const blocks = [...allBlocks(question)].map(() => new Set<string>());
+  for (const { patient_id, matched, ...columns } of rows) {
+    const patient = patient_id as string;
+    if (matched) patients.add(patient);
+    const fits = blocks.map((_, i) => columns[`block_${i + 1}`] === true);
+    fits.forEach((fit, i) => fit && blocks[i]?.add(patient));
+    const group = fits.join();
     groups.set(group, (groups.get(group) ?? 0) + 1);
   }
-  return { patients, smallestGroup: Math.min(...groups.values()) };
+  return { patients, smallestGroup: Math.min(...groups.values()), blocks };
 }
 
 /** How many patients are in one set but not the other. */
