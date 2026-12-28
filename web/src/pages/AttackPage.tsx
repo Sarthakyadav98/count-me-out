@@ -169,10 +169,11 @@ function Stage({ demo, active }: { demo: Demo; active: boolean }) {
       {world && finished && crowd.spotlight !== null && active && (
         <NameLabel figure={crowd.spotlight} name={firstName} />
       )}
-      <Sheet>
-        {run && finished && <Transcript run={run} />}
-        <BadInputs demo={demo} />
-      </Sheet>
+      {run && finished && (
+        <Sheet>
+          <Transcript run={run} />
+        </Sheet>
+      )}
     </>
   );
 }
@@ -329,29 +330,6 @@ function Transcript({ run }: { run: AttackRun }) {
               ? "Refused"
               : `${number(answer.count)}${answer.approximate ? " (approximate)" : ""}`}
           </strong>,
-        ])}
-      />
-    </Section>
-  );
-}
-
-function BadInputs({ demo }: { demo: Demo }) {
-  return (
-    <Section
-      title="What if the records themselves are wrong?"
-      intro="We slipped these broken test results into the town's files on purpose. HbA1c is a blood test for average sugar, and a normal result is under 5.7%."
-    >
-      <Table
-        head={["What is wrong", "In the file", "What happened"]}
-        rows={demo.badInputs.map((input) => [
-          input.title,
-          `${input.value} ${input.unit}, ${input.date.slice(0, 10)}`,
-          <span>
-            <strong className={input.outcome === "rejected" ? "text-alarm" : "text-lamp"}>
-              {input.outcome === "rejected" ? "Rejected" : "Converted"}
-            </strong>
-            . {input.explanation}
-          </span>,
         ])}
       />
     </Section>

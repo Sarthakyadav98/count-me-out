@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import type { PageProps } from "../App.tsx";
-import { useLoaded, type Reports } from "../api.ts";
+import { useLoaded, type Demo, type Reports } from "../api.ts";
 import { scrollToSection } from "../router.ts";
 import { Loading, number, Section, Sheet, Table } from "../ui.tsx";
 import type { View } from "../world/world.ts";
@@ -70,10 +70,11 @@ const fileName = (table: string): string => FILES[table] ?? table;
 export function ProofPage({ active }: PageProps) {
   useView(active, OVERHEAD);
   const { data, error } = useLoaded<Reports>("/api/report");
+  const { data: demo } = useLoaded<Demo>("/api/demo");
   // Someone opened a link straight to a section: go there once it exists.
   useEffect(() => {
-    if (active && data) scrollToSection();
-  }, [active, data]);
+    if (active && data && demo) scrollToSection();
+  }, [active, data, demo]);
   if (error) return <Loading>{error}</Loading>;
   if (!data) return <Loading>Loading the report…</Loading>;
   const { pipeline, attack } = data;
@@ -145,6 +146,8 @@ export function ProofPage({ active }: PageProps) {
           />
         </Section>
 
+        {demo && <BadInputs demo={demo} />}
+
         <Section
           id="names"
           title="How the names come off"
@@ -202,5 +205,28 @@ export function ProofPage({ active }: PageProps) {
         )}
       </Sheet>
     </>
+  );
+}
+
+function BadInputs({ demo }: { demo: Demo }) {
+  return (
+    <Section
+      title="The rules at work: 8 broken records"
+      intro="The real data had few serious mistakes, so we made our own. These 8 test results went through the same rules, in a small set of made-up people. HbA1c is a blood test for average sugar."
+    >
+      <Table
+        head={["What is wrong", "In the file", "What happened"]}
+        rows={demo.badInputs.map((input) => [
+          input.title,
+          `${input.value} ${input.unit}, ${input.date.slice(0, 10)}`,
+          <span>
+            <strong className={input.outcome === "rejected" ? "text-alarm" : "text-lamp"}>
+              {input.outcome === "rejected" ? "Rejected" : "Converted"}
+            </strong>
+            . {input.explanation}
+          </span>,
+        ])}
+      />
+    </Section>
   );
 }
