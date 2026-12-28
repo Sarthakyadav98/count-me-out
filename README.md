@@ -20,11 +20,18 @@ npm install
 npm run pipeline -- --data <folder with the four CSV files>
 ```
 
-Then open the web page at http://localhost:3000:
+Then start the website and open http://localhost:3000:
 
 ```
 npm start
 ```
+
+| Page | What it is for |
+|---|---|
+| Story | How it works, in six short scenes. Start here |
+| Attack | Try to discover a made-up person's illness, against three kinds of protection |
+| Ask | Count patients in the research data |
+| Proof | Every row, every rule and every check |
 
 The pipeline creates two folders:
 
