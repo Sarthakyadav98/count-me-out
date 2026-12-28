@@ -1,8 +1,15 @@
 import type { ReactNode } from "react";
 
-export function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+interface SectionProps {
+  id?: string; // lets another page link straight here
+  title: string;
+  intro?: string;
+  children: ReactNode;
+}
+
+export function Section({ id, title, intro, children }: SectionProps) {
   return (
-    <section className="mt-16">
+    <section id={id} className="scroll-mt-20 pt-16">
       <h2 className="text-3xl font-bold">{title}</h2>
       {intro && <p className="mt-2 max-w-prose text-quiet">{intro}</p>}
       <div className="mt-5">{children}</div>

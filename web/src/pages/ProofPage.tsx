@@ -1,5 +1,8 @@
+import { useEffect } from "react";
+
 import type { PageProps } from "../App.tsx";
 import { useLoaded, type Reports } from "../api.ts";
+import { scrollToSection } from "../router.ts";
 import { Loading, number, Section, Sheet, Table } from "../ui.tsx";
 import type { View } from "../world/world.ts";
 import { useView } from "../world/WorldProvider.tsx";
@@ -10,34 +13,67 @@ const OVERHEAD: View = {
   exposed: null,
 };
 
-/** The cleaning rules in everyday words. An unlisted rule still shows, by its own name. */
-const RULES: Record<string, string> = {
-  exact_duplicate: "Exact copy of another row, removed",
-  repeated_patient_id: "Patient ID used twice, second one removed",
-  unknown_patient: "Belongs to a patient who is not in the patient list",
-  invalid_date: "Not a real date",
-  future_date: "Dated in the future",
-  before_birth: "Dated before the patient was born",
-  unexpected_unit: "Measured in a unit we cannot convert safely",
-  implausible_value: "A result no living person could have",
-  blank_stop_means_ongoing: "No end date, so treated as still going on",
-  time_removed_from_date: "Time of day removed, date kept",
-  after_death: "Recorded after the patient died",
-  over_60_days_after_death: "Recorded more than 60 days after death",
-  stop_invalid: "End date was before the start date, so the end date was cleared",
-  blank_unit_on_text_result: "Result is in words, so it needs no unit",
-  unit_relabelled: "Unit label was wrong, so the label was fixed",
-  unit_respelled: "Same unit, spelled two ways",
-  unit_converted: "Converted to the standard unit",
-  conflicting_results_same_time: "Two different results at the same moment, both kept",
+/** One made-up record, to show what the privacy step does. */
+const BEFORE_AND_AFTER: [label: string, before: string, after: string, why: string][] = [
+  ["Name", "Maya Rivera", "Removed", "It says who she is."],
+  ["Address", "12 Hill Road, Amherst", "Removed", "So does this. Only the state is kept."],
+  ["Social security, passport and driving licence", "999-32-2242 and others", "Removed", "Each one belongs to a single person."],
+  ["Patient ID", "8b0484cd-3dbd…", "patient-3fa9c17e…", "Made up at random, so it cannot be worked back. The same ID is used in all four files."],
+  ["Born", "15 Jan 1958", "7 Oct 1957", "Moved 100 days earlier."],
+  ["Started metformin", "3 May 2005", "23 Jan 2005", "Moved by the same 100 days."],
+  ["Blood test", "10 Jan 2006", "2 Oct 2005", "Moved by the same 100 days."],
+  ["Time from drug to test", "252 days", "252 days", "Unchanged, so research answers stay right."],
+];
+
+/** Each cleaning rule in everyday words, and why it exists. */
+const RULES: Record<string, { what: string; why: string }> = {
+  exact_duplicate: {
+    what: "Exact copy of another row",
+    why: "Counting the same test twice would be wrong. If even one value differs, both are kept.",
+  },
+  repeated_patient_id: { what: "Patient ID used twice", why: "We cannot tell which person the other records belong to." },
+  invalid_birth_date: { what: "Impossible birth date", why: "Ages could not be worked out." },
+  unknown_patient: { what: "Patient is not in the patient list", why: "A record that belongs to nobody cannot be counted." },
+  invalid_date: { what: "Not a real date", why: "We cannot tell if it came before or after anything else." },
+  future_date: { what: "Dated in the future", why: "It cannot have happened yet." },
+  before_birth: { what: "Dated before the patient was born", why: "It cannot be theirs." },
+  unexpected_unit: { what: "A unit we cannot convert safely", why: "A guess could silently change a result." },
+  implausible_value: { what: "A result no living person could have", why: "It is a typing or unit mistake." },
+  value_not_a_number: { what: "Should be a number, but is not", why: "It cannot be compared with a limit." },
+  blank_stop_means_ongoing: { what: "No end date", why: "In these files, a blank end date means it is still going on." },
+  time_removed_from_date: {
+    what: "Time of day removed",
+    why: "Some files have only dates and others have times. Now every date looks the same.",
+  },
+  after_death: {
+    what: "Recorded after the patient died",
+    why: "Often genuine, such as the cause of death, so it is kept and marked.",
+  },
+  over_60_days_after_death: { what: "Recorded more than 60 days after death", why: "Too late to be ordinary paperwork, so it is marked separately." },
+  stop_invalid: {
+    what: "End date before start date",
+    why: "The start is still useful, so only the end date is cleared.",
+  },
+  blank_unit_on_text_result: { what: "No unit", why: "The result is in words, such as \"Never smoker\", so it needs none." },
+  unit_relabelled: { what: "Wrong unit label", why: "The number only makes sense in another unit, so the label is corrected." },
+  unit_respelled: { what: "Same unit, spelled two ways", why: "Now it has one spelling." },
+  unit_converted: { what: "Converted to the standard unit", why: "Each test needs one unit so results can be compared." },
+  conflicting_results_same_time: {
+    what: "Two different results at the same moment",
+    why: "We cannot know which is right, so both are kept and marked.",
+  },
 };
-const inWords = (rule: string): string => RULES[rule] ?? rule.replaceAll("_", " ");
+const ruleOf = (rule: string) => RULES[rule] ?? { what: rule.replaceAll("_", " "), why: "" };
 const FILES: Record<string, string> = { conditions: "diagnoses", medications: "prescriptions", observations: "test results" };
 const fileName = (table: string): string => FILES[table] ?? table;
 
 export function ProofPage({ active }: PageProps) {
   useView(active, OVERHEAD);
   const { data, error } = useLoaded<Reports>("/api/report");
+  // Someone opened a link straight to a section: go there once it exists.
+  useEffect(() => {
+    if (active && data) scrollToSection();
+  }, [active, data]);
   if (error) return <Loading>{error}</Loading>;
   if (!data) return <Loading>Loading the report…</Loading>;
   const { pipeline, attack } = data;
@@ -72,66 +108,98 @@ export function ProofPage({ active }: PageProps) {
       </div>
       </div>
       <Sheet>
-      <Section title="Four checks before anything is published" intro="The cleaned, private data is tested automatically. If one check fails, nothing is released.">
-        <Table
-          head={["Check", "Result", "How it was checked"]}
-          rows={pipeline.checks.map(({ check, passed, detail }) => [
-            check,
-            <strong className={passed ? "text-lamp" : "text-alarm"}>{passed ? "Passed" : "Failed"}</strong>,
-            detail,
-          ])}
-        />
-      </Section>
-
-      {attack && (
         <Section
-          title="How many patients could be found out"
-          intro={`We tried to discover one illness for ${attack[0]?.targets} patients, using five tricks against three kinds of protection. The basic rule refuses counts under 10. The common fix also refuses questions that are nearly the same. "Wrong" means a guess that turned out false.`}
+          id="records"
+          title="How every record is checked"
+          intro="Each row goes through a list of rules, in order. If it breaks one, it is removed and the reason is saved. If something is odd but usable, the row is kept with a mark. Nothing disappears without a trace."
         >
           <Table
-            head={["Trick", "Basic rule", "Common fix", "Our protection"]}
-            rows={attack.map((result) => [
-              result.attack,
-              ...[result.basicRule, result.commonDefence, result.ourGuard].map(({ exposed, wrong }) => (
-                <span>
-                  <strong className={exposed > 0 ? "text-alarm" : "text-lamp"}>{exposed} exposed</strong>
-                  {wrong > 0 && `, ${wrong} wrong`}
-                </span>
-              )),
+            head={["File", "Came in", "Unreadable", "Removed", "Kept", "Held back for privacy", "Published"]}
+            rows={pipeline.ingested.map((file, i) => {
+              const kept = pipeline.cleaned[i]?.kept ?? 0;
+              const out = pipeline.rows[i]?.rows ?? 0;
+              return [
+                fileName(file.table), number(file.inFile), number(file.rejected),
+                number(pipeline.cleaned[i]?.rejected ?? 0), number(kept), number(kept - out), number(out),
+              ];
+            })}
+          />
+          <p className="mt-4 max-w-prose text-quiet">
+            The rows are counted twice, by two separate programs. If the totals ever disagree, everything stops.
+          </p>
+        </Section>
+
+        <Section
+          title="What each rule found"
+          intro="One row can have more than one mark. Rules that found nothing in this data are not listed."
+        >
+          <Table
+            head={["File", "What was found", "What we did", "Rows", "Why"]}
+            rows={pipeline.rules.map((rule) => {
+              const { what, why } = ruleOf(rule.rule);
+              return [
+                fileName(rule.table), <strong>{what}</strong>,
+                rule.action === "rejected" ? "Removed" : "Kept, with a mark", number(rule.rows), why,
+              ];
+            })}
+          />
+        </Section>
+
+        <Section
+          id="names"
+          title="How the names come off"
+          intro="Here is one made-up person's record, before and after. This person's secret number is 100 days earlier. Each person gets their own, picked at random."
+        >
+          <Table
+            head={["", "Before", "After", "Why"]}
+            rows={BEFORE_AND_AFTER.map(([label, before, after, why]) => [
+              label, before, <strong className="text-lamp">{after}</strong>, why,
+            ])}
+          />
+          <p className="mt-4 max-w-prose text-quiet">
+            The list of real and made-up IDs is kept in a separate private file. The website cannot open it.
+          </p>
+          <h3 className="mt-10 mb-3 text-xl font-bold">How much was hidden</h3>
+          <Table
+            head={["Action", "How many"]}
+            rows={pipeline.actions.map(({ action, rows }) => [action, number(rows)])}
+          />
+        </Section>
+
+        <Section
+          title="Four checks before anything is published"
+          intro="The finished data is tested automatically. If one check fails, nothing is released."
+        >
+          <Table
+            head={["Check", "Result", "How it was checked"]}
+            rows={pipeline.checks.map(({ check, passed, detail }) => [
+              check,
+              <strong className={passed ? "text-lamp" : "text-alarm"}>{passed ? "Passed" : "Failed"}</strong>,
+              detail,
             ])}
           />
         </Section>
-      )}
 
-      <Section title="Where every row went" intro="Unreadable means the line itself was broken. Published is smaller than clean because a few kinds of result were held back for privacy.">
-        <Table
-          head={["File", "In the file", "Unreadable", "Rejected by a rule", "Clean", "Published"]}
-          rows={pipeline.ingested.map((file, i) => [
-            fileName(file.table),
-            number(file.inFile),
-            number(file.rejected),
-            number(pipeline.cleaned[i]?.rejected ?? 0),
-            number(pipeline.cleaned[i]?.kept ?? 0),
-            number(pipeline.rows[i]?.rows ?? 0),
-          ])}
-        />
-      </Section>
-
-      <Section title="What was fixed or removed" intro="Kept and marked means the row is still used, with a note about what we changed or noticed.">
-        <Table
-          head={["File", "Rule", "Action", "Rows"]}
-          rows={pipeline.rules.map((rule) => [
-            fileName(rule.table), inWords(rule.rule), rule.action === "rejected" ? "Removed" : "Kept and marked", number(rule.rows),
-          ])}
-        />
-      </Section>
-
-      <Section title="What was done to protect patients">
-        <Table
-          head={["Action", "How many"]}
-          rows={pipeline.actions.map(({ action, rows }) => [action, number(rows)])}
-        />
-      </Section>
+        {attack && (
+          <Section
+            id="attacks"
+            title="How many patients could be found out"
+            intro={`We tried to discover one illness for ${attack[0]?.targets} patients, using five tricks against three kinds of protection. The basic rule refuses counts under 10. The common fix also refuses questions that are nearly the same. "Wrong" means a guess that turned out false.`}
+          >
+            <Table
+              head={["Trick", "Basic rule", "Common fix", "Our protection"]}
+              rows={attack.map((result) => [
+                result.attack,
+                ...[result.basicRule, result.commonDefence, result.ourGuard].map(({ exposed, wrong }) => (
+                  <span>
+                    <strong className={exposed > 0 ? "text-alarm" : "text-lamp"}>{exposed} found out</strong>
+                    {wrong > 0 && `, ${wrong} wrong`}
+                  </span>
+                )),
+              ])}
+            />
+          </Section>
+        )}
       </Sheet>
     </>
   );

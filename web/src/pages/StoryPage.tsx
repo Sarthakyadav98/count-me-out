@@ -87,10 +87,12 @@ export function StoryPage({ active }: PageProps) {
       <Scene title="Every record is checked.">
         {rowsIn ? `${number(rowsIn)} rows of patient records come in. ` : ""}Impossible dates, wrong units and
         repeated rows are fixed or pulled out. Each one is written down with a reason.
+        <Details to="/proof#records">See every rule and how many rows it touched</Details>
       </Scene>
       <Scene title="Then the names come off." right>
-        Names, addresses and ID numbers are replaced with made-up ones. Each person's dates are all moved by the
-        same secret number of days, so the time between two events is still right.
+        Names, addresses and ID numbers are taken out, and each person gets one made-up ID. Their dates all move by
+        the same secret number of days, so the time between two events is still right.
+        <Details to="/proof#names">See one record before and after</Details>
       </Scene>
       <Scene title="Researchers only get a number.">
         For example: how many adults with diabetes still had high blood sugar after starting metformin, a common
@@ -132,6 +134,17 @@ function Scene(props: { title: string; right?: boolean; accent?: boolean; childr
         </div>
       </div>
     </section>
+  );
+}
+
+/** A quieter link, for people who want to know how something works. */
+function Details({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <p className="mt-5">
+      <Link to={to} className="border-b-2 border-lamp pb-0.5 font-bold transition-colors hover:text-lamp">
+        {children}
+      </Link>
+    </p>
   );
 }
 
