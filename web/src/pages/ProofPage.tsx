@@ -212,13 +212,13 @@ function BadInputs({ demo }: { demo: Demo }) {
   return (
     <Section
       title="The rules at work: 8 broken records"
-      intro="The real data had few serious mistakes, so we made our own. These 8 test results went through the same rules, in a small set of made-up people. HbA1c is a blood test for average sugar."
+      intro="The real data had few serious mistakes, so we made our own. These 8 test results went through the same rules, in a small set of made-up people. Each has just one thing out of place, shown in bold, so we know which rule caught it."
     >
       <Table
         head={["What is wrong", "In the file", "What happened"]}
         rows={demo.badInputs.map((input) => [
           input.title,
-          `${input.value} ${input.unit}, ${input.date.slice(0, 10)}`,
+          <InTheFile input={input} />,
           <span>
             <strong className={input.outcome === "rejected" ? "text-alarm" : "text-lamp"}>
               {input.outcome === "rejected" ? "Rejected" : "Converted"}
@@ -228,5 +228,22 @@ function BadInputs({ demo }: { demo: Demo }) {
         ])}
       />
     </Section>
+  );
+}
+
+/** Which part of a broken record each rule objects to. */
+const BROKEN_PART: Record<string, "value" | "unit" | "date" | "patient"> = {
+  unexpected_unit: "unit", unit_converted: "unit", implausible_value: "value", value_not_a_number: "value",
+  invalid_date: "date", future_date: "date", before_birth: "date", unknown_patient: "patient",
+};
+
+function InTheFile({ input }: { input: Demo["badInputs"][number] }) {
+  const part = (name: "value" | "unit" | "date", text: string) =>
+    BROKEN_PART[input.rule] === name ? <strong>{text}</strong> : text;
+  return (
+    <span className="text-quiet [&>strong]:text-moon">
+      HbA1c {part("value", input.value)} {part("unit", input.unit)}, {part("date", input.date.slice(0, 10))}
+      {BROKEN_PART[input.rule] === "patient" && <>, <strong>unknown patient ID</strong></>}
+    </span>
   );
 }
