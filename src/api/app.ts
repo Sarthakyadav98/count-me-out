@@ -122,6 +122,8 @@ const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
     response.status(400).json({ error: error.message });
   } else if (error instanceof SyntaxError) {
     response.status(400).json({ error: "The request is not valid JSON" });
+  } else if (error?.type === "entity.too.large") {
+    response.status(413).json({ error: "The question is too long" });
   } else {
     console.error(error); // details stay on the server
     response.status(500).json({ error: "Something went wrong" });

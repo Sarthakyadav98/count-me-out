@@ -28,6 +28,7 @@ const diagnoses: Record<string, (i: number) => boolean> = {
   "all-women": isWoman,
   "women-except-3": (i) => isWoman(i) && i > 5,
   "women-except-15": (i) => isWoman(i) && i >= 30,
+  "all-except-5": (i) => i >= 5,
 };
 
 let db: Database;
@@ -93,6 +94,23 @@ test("nearly the same patients as an earlier question get that earlier count", a
   expect(fewer).toEqual(same); // no way to tell "same" from "3 fewer"
   expect(different).toMatchObject({ count: 15, approximate: false });
   expect(repeated).toEqual(first);
+});
+
+test("two nearly identical questions sent at the same moment are still compared", async () => {
+  const guard = new PrivacyGuard(db);
+  const answers = await Promise.all(
+    ["all-women", "women-except-3"].map((code) => guard.ask(parseQuestion({ all: [has(code)] }))),
+  );
+  expect(answers).toMatchObject([
+    { count: 30, approximate: false },
+    { count: 30, approximate: true },
+  ]);
+});
+
+test("people with the start event who match no condition are a group of their own", async () => {
+  // 25 of the 30 match, which would reveal that 5 do not.
+  const [answer] = await askAll({ start: has("secret"), all: [has("all-except-5")] });
+  expect(answer?.status).toBe("refused");
 });
 
 const weightAbove = (kg: number) => ({ all: [{ lab: "29463-7", above: kg }] });

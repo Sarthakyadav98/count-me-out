@@ -93,21 +93,33 @@ export class CommonDefence implements Answerer {
 export class PrivacyGuard implements Answerer {
   private readonly earlier: { key: string; patients: Set<string> }[] = [];
   private readonly used: UsedCondition[] = [];
+  private lastAnswer: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly db: Database,
     private readonly find: FindMatch = (question) => findMatch(db, question),
   ) {}
 
-  async ask(question: Question): Promise<Answer> {
+  /**
+   * One question at a time. Two similar questions sent at the same moment would
+   * otherwise each be compared with the past, and not with each other.
+   */
+  ask(question: Question): Promise<Answer> {
+    const answer = this.lastAnswer.then(() => this.decide(question));
+    this.lastAnswer = answer.catch(() => {}); // a failed question must not block the next
+    return answer;
+  }
+
+  private async decide(question: Question): Promise<Answer> {
     const { patients, smallestGroup, blocks } = await this.find(question);
     if (patients.size < SMALLEST_GROUP) return tooFew();
     if (smallestGroup < SMALLEST_GROUP) {
       return {
         status: "refused",
         reason:
-          `This combination of conditions singles out a group of fewer than ${SMALLEST_GROUP} ` +
-          "patients. Try fewer or broader conditions.",
+          `These conditions split the patients into groups, and one of the groups has fewer than ${SMALLEST_GROUP} ` +
+          "people. That can happen even when the question looks broad: if almost everyone matches a condition, " +
+          "the few who do not are the small group.",
       };
     }
 
@@ -184,12 +196,14 @@ export async function findMatch(db: Database, question: Question): Promise<Match
   const patients = new Set<string>();
   const groups = new Map<string, number>();
   const blocks = [...allBlocks(question)].map(() => new Set<string>());
-  for (const { patient_id, matched, ...columns } of rows) {
+  for (const { patient_id, matched, started, ...columns } of rows) {
     const patient = patient_id as string;
     if (matched) patients.add(patient);
     const fits = blocks.map((_, i) => columns[`block_${i + 1}`] === true);
     fits.forEach((fit, i) => fit && blocks[i]?.add(patient));
-    const group = fits.join();
+    // Someone who has the start event but fits no block is a different group from
+    // someone without it.
+    const group = [started, ...fits].join();
     groups.set(group, (groups.get(group) ?? 0) + 1);
   }
   return { patients, smallestGroup: Math.min(...groups.values()), blocks };

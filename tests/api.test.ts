@@ -51,6 +51,10 @@ test.each([
   expect(body.error).toMatch(message);
 });
 
+test("a question that is too long is refused, not a server error", async () => {
+  expect((await post("/api/count", { all: [{ drug: "x".repeat(60_000) }] })).status).toBe(413);
+});
+
 test("every bad input in the demo is caught or converted", async () => {
   const demo = await (await fetch(`${base}/api/demo`)).json();
   expect(demo.badInputs.map((input: { rule: string }) => input.rule)).toEqual([
