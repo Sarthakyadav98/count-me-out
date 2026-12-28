@@ -1,3 +1,5 @@
+<img src="web/public/logo.svg" alt="" width="72" />
+
 # Count Me Out: a mini clinical data platform
 
 Turns raw patient records into a clean, private dataset that researchers can
@@ -44,7 +46,7 @@ The pipeline creates two folders:
 npm run attack -- --targets 50
 ```
 
-Or attack made-up people live on the "Attack it" page.
+Or attack made-up people live on the Attack page.
 
 Tries five ways of uncovering one person's diagnosis, against three defences: only refusing
 counts under 10, also refusing similar questions, and our rules. See [Attacking our own system](docs/privacy.md).

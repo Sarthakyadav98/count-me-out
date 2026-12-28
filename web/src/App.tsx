@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 
+import { Logo } from "./Logo.tsx";
 import { AskPage } from "./pages/AskPage.tsx";
 import { AttackPage } from "./pages/AttackPage.tsx";
 import { ProofPage } from "./pages/ProofPage.tsx";
@@ -21,11 +22,17 @@ const PAGES: { path: string; title: string; view: ComponentType<PageProps> }[] =
 export function App() {
   const path = usePath();
   const current = PAGES.find((page) => page.path === path) ?? PAGES[0]!;
+  useEffect(() => {
+    document.title = current.path === "/" ? "Count Me Out: private answers from patient records" : `${current.title} | Count Me Out`;
+  }, [current]);
   return (
     <WorldProvider>
       <header className="fixed inset-x-0 top-0 z-20 bg-linear-to-b from-night from-55% to-transparent">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 px-5 py-4 md:px-10">
-          <Link to="/" className="font-display text-xl font-bold tracking-tight">Count Me Out</Link>
+          <Link to="/" className="flex items-center gap-3 font-display text-xl font-bold tracking-tight">
+            <Logo className="size-9" />
+            Count Me Out
+          </Link>
           <nav aria-label="Pages" className="-mx-3 flex">
             {PAGES.map((page) => (
               <Link
