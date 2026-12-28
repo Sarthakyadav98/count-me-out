@@ -1,0 +1,8 @@
+{
+  "start": { "drug": "metformin", "record": "first" },
+  "all": [
+    { "patient": { "ageAtStart": { "min": 18 } } },
+    { "diagnosis": "44054006" },
+    { "lab": "4548-4", "above": 5.7, "timing": "after_start" }
+  ]
+}
