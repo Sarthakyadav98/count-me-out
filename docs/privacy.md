@@ -27,7 +27,7 @@ differs from it by 1 to 9 people. We built that too, to compare. It has two hole
 
 ## Our three extra rules
 
-1. **Small groups.** The blocks in a question divide patients into groups. If any group
+1. **Small groups.** The blocks in a question, and its start event, divide patients into groups. If any group
    has 1 to 9 people, the question is refused, however large its count. The rule looks at
    how specific the question is, so the refusal is the same whether or not the person has
    the secret.

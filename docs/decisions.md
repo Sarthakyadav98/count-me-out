@@ -40,6 +40,8 @@ Numbers come from profiling the supplied dataset. "Agreed" and "Proposed" decisi
 | 34 | Compare against the common fix, not only against the brief's rule | Beating only the weakest defence would prove little | Built |
 | 35 | The demo shows exactly who each question matches, as figures in a crowd | It makes the attack easy to see. This is safe only because the town is made up: the research API never returns who matched | Built |
 | 36 | One 3D scene (Three.js) sits behind every page, with a flat drawing as fallback | The searchlight shows the idea directly: an attack narrows the light to one person, and our protection never lets it land on fewer than ten. Pages only describe a view, so none of them depend on 3D | Built |
+| 37 | The guard answers one question at a time, and people with the start event count as a group even if they match no condition | Two similar questions sent together could otherwise both get exact counts, and a few people left out by every condition would go unnoticed | Built |
+| 38 | Random questions are answered twice, by SQL and by plain loops that share no code with it | Hand-picked tests missed a real bug in "first" and "latest". Random ones found it | Built |
 
 ## How the query engine was checked
 
