@@ -102,9 +102,12 @@ async function addDemoRoutes(app: Express, town: Town): Promise<void> {
     const api = new Defence(town.db);
     const steps: { question: string; answer: Answer; crowd: string }[] = [];
     const watched = {
-      async ask(question: Question): Promise<Answer> {
+      async ask(question: Question, inWords?: string): Promise<Answer> {
         const answer = await api.ask(question);
-        steps.push({ question: describe(question, catalogue), answer, crowd: await crowdFor(question) });
+        const plain = (inWords ?? describe(question, catalogue))
+          .replaceAll("the target", resident.name.split(" ")[0]!)
+          .replaceAll("the secret", SECRET.name);
+        steps.push({ question: plain, answer, crowd: await crowdFor(question) });
         return answer;
       },
     };

@@ -32,7 +32,7 @@ async function post(path: string, body: unknown) {
 test("a question gets a count and is said back in words", async () => {
   const { status, body } = await post("/api/count", diabetes);
   expect(status).toBe(200);
-  expect(body.meaning).toBe("Patients with Diabetes");
+  expect(body.meaning).toBe("Patients who have Diabetes.");
   expect(body.answer).toMatchObject({ status: "answered", approximate: false });
 });
 

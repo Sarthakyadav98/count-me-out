@@ -11,7 +11,8 @@ export type Answer =
 
 /** Anything that answers questions, so an attacker can be tried against each. */
 export interface Answerer {
-  ask(question: Question): Promise<Answer>;
+  /** inWords is the question in plain English, for a demo to show. Defences ignore it. */
+  ask(question: Question, inWords?: string): Promise<Answer>;
 }
 
 export interface Match {
