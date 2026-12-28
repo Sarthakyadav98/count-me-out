@@ -43,10 +43,15 @@ export async function createApp(options: AppOptions): Promise<Express> {
 
   await addDemoRoutes(app, options.town);
 
-  if (options.webFolder) app.use(express.static(options.webFolder));
   app.use("/api", (_request, response) => {
     response.status(404).json({ error: "No such address" });
   });
+  if (options.webFolder) {
+    const root = options.webFolder;
+    app.use(express.static(root));
+    // Pages such as /attack are drawn by the browser, so they all load the same file.
+    app.use((_request, response) => response.sendFile("index.html", { root }));
+  }
   app.use(handleError);
   return app;
 }

@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { messageOf, postJson, useLoaded, type AttackRun, type Demo } from "./api.ts";
-import { Crowd, type CrowdView } from "./Crowd.tsx";
-import { number, Page, Problem, Section, Table } from "./ui.tsx";
+import type { PageProps } from "../App.tsx";
+import { messageOf, postJson, useLoaded, type AttackRun, type Demo } from "../api.ts";
+import { Loading, number, Problem, Section, Sheet, Table } from "../ui.tsx";
+import { FlatCrowd, type CrowdView } from "../world/FlatCrowd.tsx";
+import { standingAt, type View } from "../world/world.ts";
+import { useView, useWorld } from "../world/WorldProvider.tsx";
 
 const DEFENCES = [
   { id: "basic", title: "Only refusing under 10", about: "The rule in the brief" },
@@ -15,21 +18,15 @@ type Runs = Record<DefenceId, AttackRun>;
 
 const STEP_TIME = 1500; // long enough to read the count
 
-export function AttackPage() {
+export function AttackPage({ active }: PageProps) {
   const { data: demo, error } = useLoaded<Demo>("/api/demo");
-  if (error) return <Page><Problem>{error}</Problem></Page>;
-  if (!demo) return <Page><p className="mt-10">Loading the demo town…</p></Page>;
-  return (
-    <>
-      <Stage demo={demo} />
-      <Page>
-        <BadInputs demo={demo} />
-      </Page>
-    </>
-  );
+  if (error) return <Loading>{error}</Loading>;
+  if (!demo) return <Loading>Loading the demo town…</Loading>;
+  return <Stage demo={demo} active={active} />;
 }
 
-function Stage({ demo }: { demo: Demo }) {
+function Stage({ demo, active }: { demo: Demo; active: boolean }) {
+  const world = useWorld();
   const [residentId, setResidentId] = useState(demo.residents[0]!.id);
   const [attackName, setAttackName] = useState(demo.attacks[0]!.name);
   const [runs, setRuns] = useState<Runs | null>(null);
@@ -46,11 +43,11 @@ function Stage({ demo }: { demo: Demo }) {
 
   // Play one question at a time.
   useEffect(() => {
-    if (!run || finished) return;
+    if (!active || !run || finished) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = setTimeout(() => setStep(calm ? run.steps.length : step + 1), calm ? 0 : STEP_TIME);
     return () => clearTimeout(timer);
-  }, [run, step, finished]);
+  }, [active, run, step, finished]);
 
   function choose(change: () => void) {
     change();
@@ -78,16 +75,18 @@ function Stage({ demo }: { demo: Demo }) {
     }
   }
 
-  const view = useMemo(() => crowdView(run, step, firstName, demo.people), [run, step, firstName, demo.people]);
+  const crowd = useMemo(() => crowdView(run, step, firstName, demo.people), [run, step, firstName, demo.people]);
+  const view = useMemo(() => sceneFor(crowd, run, finished), [crowd, run, finished]);
+  useView(active, view);
 
   return (
     <>
-      <div className="on-cobalt bg-cobalt text-white">
-        <div className="mx-auto max-w-7xl px-5 pt-3 md:px-8">
-          <h1 className="text-4xl leading-[1.05] font-bold md:text-6xl">
-            One of these {demo.people} people is {firstName}.
+      <div className="shade-left flex min-h-screen flex-col">
+        <div className="over-scene mx-auto w-full max-w-7xl flex-1 px-5 pt-24 md:px-10">
+          <h1 className="text-5xl leading-[0.92] font-extrabold md:text-7xl">
+            One of these {demo.people}<br />people is {firstName}.
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-3 text-xl">
+          <div className="mt-6 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-3 text-xl">
             <span>Find out if</span>
             <Choice
               label="Person" value={residentId}
@@ -102,61 +101,90 @@ function Stage({ demo }: { demo: Demo }) {
             />
             <button
               type="button" onClick={start} disabled={busy}
-              className="cursor-pointer bg-spotlight px-6 py-2.5 font-bold text-ink hover:bg-white disabled:cursor-wait"
+              className="cursor-pointer bg-lamp px-6 py-2.5 font-bold text-night transition-colors [text-shadow:none] hover:bg-moon disabled:cursor-wait"
             >
               {busy ? "Attacking…" : "Run the attack"}
             </button>
           </div>
-          <p className="mt-3 text-white/85">
-            You know this about {firstName}: {resident.summary.toLowerCase()}. {attack.how}
-          </p>
-          {error && <p role="alert" className="mt-3 font-bold text-spotlight">{error}</p>}
-        </div>
-
-        <div className="mx-auto mt-5 grid max-w-7xl gap-x-10 gap-y-4 px-5 pb-5 md:px-8 lg:grid-cols-[19rem_1fr]">
-          <div className="min-h-52" aria-live="polite">
-            {run ? (
-              finished ? (
-                <Verdict run={run} name={firstName} secret={demo.secret} />
-              ) : (
-                <Asking run={run} step={step} />
-              )
-            ) : (
-              <p className="text-lg text-white/85">
-                You may only ask how many people fit a description, and any count under 10 is refused. That
-                sounds safe.
+          <div className="mt-7 min-h-56 max-w-sm" aria-live="polite">
+            {error && <Problem>{error}</Problem>}
+            {!run ? (
+              <p className="text-lg text-quiet">
+                You know this about {firstName}: {resident.summary.toLowerCase()}. {attack.how}
               </p>
+            ) : finished ? (
+              <Verdict run={run} name={firstName} secret={demo.secret} />
+            ) : (
+              <Asking run={run} step={step} />
             )}
           </div>
-          <div className="h-72 md:h-88">
-            <Crowd people={demo.people} view={view} description={describeCrowd(view, demo.people)} />
+          {!world && (
+            <div className="h-80 pb-6">
+              <FlatCrowd people={demo.people} view={crowd} description={describeCrowd(crowd, demo.people)} />
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-line bg-night/85">
+          <div className="mx-auto grid max-w-7xl md:grid-cols-3 md:px-10" role="group" aria-label="Defences">
+            {DEFENCES.map(({ id, title, about }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={runs !== null && defence === id}
+                disabled={!runs}
+                onClick={() => show(id)}
+                className="-mt-px cursor-pointer border-t-3 border-transparent px-5 py-4 text-left transition-colors enabled:hover:bg-deep disabled:cursor-default aria-pressed:border-lamp aria-pressed:bg-deep"
+              >
+                <span className="block text-lg font-bold">{title}</span>
+                <span className={runs?.[id].finding != null ? "text-lamp" : "text-quiet"}>
+                  {!runs ? about : runs[id].finding === null ? `${firstName} stays hidden` : `${firstName} is exposed`}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="bg-cobalt-deep text-white on-cobalt">
-        <div className="mx-auto grid max-w-7xl md:grid-cols-3 md:px-8" role="group" aria-label="Defences">
-          {DEFENCES.map(({ id, title, about }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={runs !== null && defence === id}
-              disabled={!runs}
-              onClick={() => show(id)}
-              className="cursor-pointer border-t-4 border-transparent px-5 py-4 text-left enabled:hover:bg-cobalt disabled:cursor-default aria-pressed:border-spotlight aria-pressed:bg-cobalt"
-            >
-              <span className="block text-lg font-bold">{title}</span>
-              <span className="text-white/85">
-                {!runs ? about : runs[id].finding === null ? `${firstName} stays hidden` : `${firstName} is exposed`}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {run && finished && <Page><Transcript run={run} /></Page>}
+      {world && finished && crowd.spotlight !== null && active && (
+        <NameLabel figure={crowd.spotlight} name={firstName} />
+      )}
+      <Sheet>
+        {run && finished && <Transcript run={run} />}
+        <BadInputs demo={demo} />
+      </Sheet>
     </>
   );
+}
+
+/** The exposed person's name, kept beside their figure as the camera moves. */
+function NameLabel({ figure, name }: { figure: number; name: string }) {
+  const world = useWorld();
+  const label = useRef<HTMLDivElement>(null);
+  useEffect(() => world?.follow(label.current!, figure), [world, figure]);
+  return (
+    <div ref={label} className="pointer-events-none fixed top-0 left-0 -z-1">
+      <span className="arrive ml-5 block bg-lamp px-3 py-1 text-xl font-bold text-night">{name}</span>
+    </div>
+  );
+}
+
+/** Turn the state of the attack into something for the camera and the searchlight to do. */
+function sceneFor(crowd: CrowdView, run: AttackRun | null, finished: boolean): View {
+  const stage: View = {
+    camera: [-6, 10.5, 23], lookAt: [-6, 0.6, 0], crowd: null, tags: "none", exposed: null,
+    beam: { on: "wander", radius: 2.4 },
+  };
+  if (!run) return stage;
+  if (!finished) return { ...stage, crowd: crowd.lit.includes("0") ? crowd.lit : null, beam: null };
+  // The beam lands in the middle of the crowd, never near the target: that would be a clue.
+  if (crowd.spotlight === null) return { ...stage, beam: { on: [3, 0], radius: 3.4 } };
+  // Found: fly over to them, keeping them to the right of the text.
+  const [x, z] = standingAt(crowd.spotlight);
+  return {
+    ...stage, camera: [x - 4, 6.2, z + 13], lookAt: [x - 3.6, 1.3, z],
+    crowd: crowd.lit, exposed: crowd.spotlight, beam: { on: crowd.spotlight, radius: 0.85 },
+  };
 }
 
 /** Who to light up. Nobody is singled out unless the attack really found them. */
@@ -181,9 +209,9 @@ function Asking({ run, step }: { run: AttackRun; step: number }) {
   const { question, answer } = run.steps[step]!;
   return (
     <>
-      <p className="text-white/85">Question {step + 1} of {run.steps.length}</p>
-      <p className="mt-1 text-7xl leading-none font-bold">
-        {answer.status === "answered" ? number(answer.count) : <span className="text-5xl">Refused</span>}
+      <p className="text-quiet">Question {step + 1} of {run.steps.length}</p>
+      <p className="mt-1 font-display text-8xl leading-none font-extrabold">
+        {answer.status === "answered" ? number(answer.count) : <span className="text-6xl">Refused</span>}
       </p>
       <p className="mt-3 leading-snug">{question}</p>
     </>
@@ -195,8 +223,8 @@ function Verdict({ run, name, secret }: { run: AttackRun; name: string; secret: 
     const refusal = run.steps.map(({ answer }) => answer).find((answer) => answer.status === "refused");
     return (
       <>
-        <p className="text-4xl leading-tight font-bold">{name} stays hidden.</p>
-        <p className="mt-3 leading-snug text-white/85">
+        <p className="font-display text-4xl leading-none font-bold">{name} stays hidden.</p>
+        <p className="mt-3 leading-snug text-quiet">
           {refusal?.status === "refused" ? refusal.reason : "The counts do not point at one person."}
         </p>
       </>
@@ -204,7 +232,7 @@ function Verdict({ run, name, secret }: { run: AttackRun; name: string; secret: 
   }
   return (
     <>
-      <p className="text-4xl leading-tight font-bold text-spotlight">
+      <p className="font-display text-4xl leading-none font-bold text-lamp">
         {name} {run.finding ? "has" : "does not have"} {secret}.
       </p>
       <HowTheyKnow run={run} name={name} secret={secret} />
@@ -269,7 +297,7 @@ function BadInputs({ demo }: { demo: Demo }) {
           input.title,
           `${input.value} ${input.unit}, ${input.date.slice(0, 10)}`,
           <span>
-            <strong className={input.outcome === "rejected" ? "text-exposed" : "text-cobalt"}>
+            <strong className={input.outcome === "rejected" ? "text-alarm" : "text-lamp"}>
               {input.outcome === "rejected" ? "Rejected" : "Converted"}
             </strong>
             . {input.explanation}
@@ -290,7 +318,7 @@ function Choice(props: {
     <select
       aria-label={props.label} value={props.value}
       onChange={(event) => props.onChoose(event.target.value)}
-      className="cursor-pointer border-b-2 border-spotlight bg-cobalt-deep py-2 pr-2 pl-3 font-bold"
+      className="cursor-pointer border-b-2 border-lamp bg-night/70 py-2 pr-2 pl-3 font-bold"
     >
       {props.options.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
     </select>
