@@ -13,10 +13,10 @@ export interface Query {
 /**
  * Turn a question into one SQL query with a row for every patient:
  *
- *   patient_id, matched, block_1, block_2, ...
+ *   patient_id, matched, started, block_1, block_2, ...
  *
- * `matched` says whether the patient fits the whole question, and each block_N
- * whether they fit that one block. The privacy guard needs the blocks too, to see
+ * `matched` says whether the patient fits the whole question, `started` whether they
+ * have the start event, and each block_N whether they fit that one block. The privacy guard needs the blocks too, to see
  * how small a group the question can single out.
  *
  * Everything the researcher typed goes in as a parameter ($1, $2...). Only text
@@ -35,6 +35,7 @@ export function buildQuery(question: Question): Query {
   const sql = `
     ${start ? `WITH start_event AS (${start})` : ""}
     SELECT person.patient_id, ${only(`(${groupSql(question, values)})`)} AS matched,
+           ${start ? "start_event.patient_id IS NOT NULL" : "true"} AS started,
            ${blocks.join(", ")}
     FROM patients AS person
     ${start ? "LEFT JOIN start_event ON start_event.patient_id = person.patient_id" : ""}`;
@@ -105,20 +106,26 @@ function recordsOf(block: StartEvent | RecordBlock, values: Parameters): string 
           FROM observations WHERE code = ${values.add(block.lab)}`;
 }
 
-/** Keep only each patient's first or latest day. Several records that day all count. */
-function onlyDay(record: "any" | "first" | "latest"): string {
-  if (record === "any") return "";
-  return `QUALIFY day = ${record === "first" ? "min" : "max"}(day) OVER (PARTITION BY patient_id)`;
+/**
+ * Keep only each patient's first or latest day. Several records that day all count.
+ *
+ * `records` sits in its own subquery so that "day" can only mean the record's day.
+ * Without that, SQL takes it from the outer query, where it is the start day.
+ */
+function onOneDay(records: string, record: "any" | "first" | "latest"): string {
+  if (record === "any") return records;
+  const day = record === "first" ? "min" : "max";
+  return `SELECT * FROM (${records}) QUALIFY day = ${day}(day) OVER (PARTITION BY patient_id)`;
 }
 
 function startSql(start: StartEvent, values: Parameters): string {
   return `SELECT patient_id, any_value(day) AS day, any_value(age) AS age
-          FROM (${recordsOf(start, values)} ${onlyDay(start.record)}) GROUP BY patient_id`;
+          FROM (${onOneDay(recordsOf(start, values), start.record)}) GROUP BY patient_id`;
 }
 
 /** The set of patients who have the records this block describes. */
 function recordSql(block: RecordBlock, values: Parameters): string {
-  const records = `${recordsOf(block, values)} ${onlyDay(block.record)}`;
+  const records = onOneDay(recordsOf(block, values), block.record);
   const parts = ageSql("record.age", block.ageAtRecord, values);
   if ("lab" in block) {
     if (block.above !== undefined) parts.push(`number > ${values.add(block.above)}`);

@@ -99,6 +99,18 @@ test.each<[name: string, question: unknown, expected: string[]]>([
   ["either of two drugs", { any: [metformin, { drug: "Lisinopril" }] }, ["ana", "ben", "dee"]],
   ["the first result", { all: [{ lab: HBA1C, record: "first", above: 6 }] }, ["ana", "ben"]],
   ["the latest result", { all: [{ lab: HBA1C, record: "latest", above: 5.6 }] }, ["cai"]],
+  [
+    // Ben's first is 7.0 in 2005 and his latest is 5.5 in 2007, after metformin in 2005 and 2006.
+    "the latest result, compared with the start",
+    { start: metformin, all: [{ lab: HBA1C, record: "latest", above: 6, timing: "after_start" }] },
+    [],
+  ],
+  [
+    // Ana had a test on her starting day, but her latest was a year later.
+    "the latest result is not on the starting day",
+    { start: metformin, all: [{ lab: HBA1C, record: "latest", timing: "same_day_as_start" }] },
+    [],
+  ],
   ["above does not include equal", { all: [{ lab: HBA1C, above: 5.7 }] }, ["ana", "ben"]],
   ["below", { all: [{ lab: HBA1C, below: 5.5 }] }, ["ana"]],
   ["at least two different days", { all: [{ ...metformin, atLeast: 2 }] }, ["ben"]],
