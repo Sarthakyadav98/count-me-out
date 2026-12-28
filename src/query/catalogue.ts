@@ -6,6 +6,7 @@ import { allBlocks, QuestionError, type Question } from "./question.ts";
 export interface CatalogueItem {
   code: string;
   name: string;
+  also?: string; // another name people may search for
 }
 export interface LabItem extends CatalogueItem {
   unit: string | null;
@@ -16,6 +17,12 @@ export interface Catalogue {
   drugs: CatalogueItem[];
   labs: LabItem[];
 }
+
+/** Names people know that the data does not use. */
+const ALSO_CALLED: Record<string, string> = {
+  "44054006": "Type 2 diabetes",
+  "59621000": "High blood pressure",
+};
 
 /**
  * What can be asked about. Anything with fewer than 10 patients is left out, since
@@ -43,9 +50,12 @@ export async function loadCatalogue(db: Database): Promise<Catalogue> {
   );
   for (const diagnosis of diagnoses) {
     diagnosis.name = diagnosis.name.replace(/ \((disorder|finding|situation)\)$/, "");
+    const also = ALSO_CALLED[diagnosis.code];
+    if (also) diagnosis.also = also;
   }
   for (const lab of labs) {
-    lab.name = LAB_RULES.find((rule) => rule.code === lab.code)?.test ?? lab.name;
+    const short = LAB_RULES.find((rule) => rule.code === lab.code)?.test;
+    if (short) Object.assign(lab, { name: short, also: lab.name });
   }
   return { diagnoses, drugs, labs };
 }

@@ -5,6 +5,8 @@ import { messageOf, postJson, useLoaded, type Answer, type Catalogue, type Repor
 import {
   EXAMPLES, isEmpty, newCondition, toQuestion, whatIsMissing, type Condition, type Kind, type QuestionForm, type Rule,
 } from "./question-form.ts";
+import type { Choice } from "../search.ts";
+import { SearchBox } from "../SearchBox.tsx";
 import { Loading, number, PrimaryButton, Problem } from "../ui.tsx";
 import { PEOPLE, type View } from "../world/world.ts";
 import { useView } from "../world/WorldProvider.tsx";
@@ -25,6 +27,7 @@ export function AskPage({ active }: PageProps) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latestAsk = useRef(0);
   const [showTotal, setShowTotal] = useState(false); // asked with nothing chosen
 
   const patients = reports?.pipeline?.rows.find(({ table }) => table === "patients")?.rows ?? null;
@@ -35,32 +38,41 @@ export function AskPage({ active }: PageProps) {
   if (loadError) return <Loading>{loadError}</Loading>;
   if (!catalogue) return <Loading>Loading the catalogue…</Loading>;
 
-  function change(next: QuestionForm) {
-    setForm(next);
-    setJson(null);
+  /** The question changed, so anything still being counted is out of date. */
+  function forgetAnswer() {
+    latestAsk.current += 1;
+    setBusy(false);
     setReply(null);
     setError(null);
     setShowTotal(false);
+  }
+  function change(next: QuestionForm) {
+    setForm(next);
+    setJson(null);
+    forgetAnswer();
   }
   function changeCondition(id: number, values: Partial<Condition>) {
     change({ ...form, conditions: form.conditions.map((c) => (c.id === id ? { ...c, ...values } : c)) });
   }
 
   async function ask() {
-    setError(null);
-    setReply(null);
+    forgetAnswer();
+    const thisAsk = latestAsk.current;
     const empty = json === null && isEmpty(form);
     setShowTotal(empty);
     if (empty) return;
-    const missing = json === null ? whatIsMissing(form) : null;
+    const blankLimit = !editing && sentenceParts(form)?.lab.above.trim() === "";
+    const missing = json !== null ? null : blankLimit ? "Type a number after “above”." : whatIsMissing(form);
     if (missing) return setError(missing);
     setBusy(true);
     try {
-      setReply(await postJson<Reply>("/api/count", json === null ? toQuestion(form) : JSON.parse(json)));
+      const answer = await postJson<Reply>("/api/count", json === null ? toQuestion(form) : JSON.parse(json));
+      if (thisAsk === latestAsk.current) setReply(answer);
     } catch (reason) {
+      if (thisAsk !== latestAsk.current) return;
       setError(reason instanceof SyntaxError ? "The JSON has a typing mistake in it." : messageOf(reason));
     } finally {
-      setBusy(false);
+      if (thisAsk === latestAsk.current) setBusy(false);
     }
   }
 
@@ -88,7 +100,10 @@ export function AskPage({ active }: PageProps) {
             className={`${field} mt-4 block h-80 w-full font-mono text-sm`}
             spellCheck={false}
             value={json}
-            onChange={(event) => setJson(event.target.value)}
+            onChange={(event) => {
+              setJson(event.target.value);
+              forgetAnswer();
+            }}
           />
         </label>
       ) : editing || !fitsSentence(form) ? (
@@ -96,14 +111,11 @@ export function AskPage({ active }: PageProps) {
           <h1 className="text-4xl font-extrabold">How many patients…</h1>
           <div className="mt-5">
             <Line>
-              <label htmlFor="start">started taking</label>
-              <select
-                id="start" className={field} value={form.startDrug}
-                onChange={(event) => change({ ...form, startDrug: event.target.value })}
-              >
-                <option value="">(no starting drug)</option>
-                {catalogue.drugs.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-              </select>
+              <span>started taking</span>
+              <SearchBox
+                label="Starting drug" value={form.startDrug} choices={catalogue.drugs} nothing="(no starting drug)"
+                onPick={(startDrug) => change({ ...form, startDrug })} className={`${field} w-72 max-w-full`}
+              />
             </Line>
             {form.conditions.map((condition) => (
               <ConditionLine
@@ -198,8 +210,9 @@ function Result({ meaning, answer, patientsPerFigure }: Reply & { patientsPerFig
         </>
       ) : (
         <>
-          <p className="font-display text-5xl leading-none font-extrabold">The light stays off.</p>
-          <p className="mt-4 text-lg">{answer.reason} A number that small could point to someone.</p>
+          <p className="font-display text-5xl leading-none font-extrabold">We can’t show this number.</p>
+          <p className="mt-4 text-lg">{answer.reason}</p>
+          <p className="mt-3 text-lg">A number that small could point to someone, so the light stays off.</p>
         </>
       )}
       <p className="mt-5 border-t border-line pt-4 text-quiet">What we counted: {meaning}</p>
@@ -260,26 +273,24 @@ const fitsSentence = (form: QuestionForm): boolean => sentenceParts(form) !== nu
 
 const word = "border-b-3 border-lamp bg-transparent text-lamp";
 
-/** A dropdown exactly as wide as the word it shows. */
+/** A search box exactly as wide as the word it shows. */
 function Word({ label, value, items, onPick }: {
-  label: string; value: string; items: { code: string; name: string }[]; onPick: (code: string) => void;
+  label: string; value: string; items: Choice[]; onPick: (code: string) => void;
 }) {
   return (
-    <select
-      aria-label={label} value={value} onChange={(event) => onPick(event.target.value)}
-      className={`${word} max-w-full cursor-pointer field-sizing-content [&>option]:bg-night [&>option]:text-base`}
-    >
-      {items.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-    </select>
+    <SearchBox
+      label={label} value={value} choices={items} onPick={onPick}
+      className={`${word} max-w-full min-w-[4ch] cursor-pointer field-sizing-content`}
+    />
   );
 }
 
 function NumberWord({ label, value, onType }: { label: string; value: string; onType: (value: string) => void }) {
   return (
     <input
-      type="number" step="any" aria-label={label} value={value}
+      type="text" inputMode="decimal" autoComplete="off" aria-label={label} value={value}
       onChange={(event) => onType(event.target.value)}
-      className={`${word} w-[2.2em] text-center [appearance:textfield]`}
+      className={`${word} w-[2.2em] text-center`}
     />
   );
 }
@@ -358,10 +369,9 @@ function RecordFields({ c, catalogue, hasStart, onChange }: FieldProps & { catal
           options={[["any", "any"], ["first", "first"], ["latest", "latest"]]}
         />
       )}
-      <Pick
-        label={`Which ${c.kind}`} value={c.code}
-        onPick={(code) => onChange({ code, above: "", below: "", is: "" })}
-        options={[["", "choose…"], ...items.map(({ code, name }) => [code, name] as const)]}
+      <SearchBox
+        label={`Which ${c.kind === "lab" ? "test" : c.kind}`} value={c.code} choices={items} placeholder="Type to search…"
+        onPick={(code) => onChange({ code, above: "", below: "", is: "" })} className={`${field} w-80 max-w-full`}
       />
       {lab && lab.results.length > 0 && (
         <Pick
@@ -420,7 +430,7 @@ function Pick(props: {
 function NumberBox(props: { label: string; value: string; onType: (value: string) => void }) {
   return (
     <input
-      type="number" step="any" aria-label={props.label} className={`${field} w-24`}
+      type="text" inputMode="decimal" autoComplete="off" aria-label={props.label} className={`${field} w-24`}
       value={props.value} onChange={(event) => props.onType(event.target.value)}
     />
   );

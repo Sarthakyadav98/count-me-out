@@ -76,12 +76,17 @@ export const EXAMPLES: { title: string; form: () => QuestionForm }[] = [
   },
 ];
 
+// The same limits as the API, in src/query/question.ts.
+const MAX_CONDITIONS = 20;
+const MAX_DAYS = 36500;
+
 /** Nothing chosen yet. The API refuses this, because from a program it is probably a mistake. */
 export const isEmpty = (form: QuestionForm): boolean => !form.startDrug && form.conditions.length === 0;
 
 /** What still needs filling in, in words that match the form. Null when it is ready.
  *  This is only to help: the API checks every question again. */
 export function whatIsMissing({ startDrug, conditions }: QuestionForm): string | null {
+  if (conditions.length > MAX_CONDITIONS) return `A question can have at most ${MAX_CONDITIONS} conditions.`;
   for (const c of conditions) {
     if (!startDrug && (c.timing || (c.kind === "patient" && c.ageWhen === "ageAtStart" && (c.ageMin || c.ageMax)))) {
       return "One condition depends on when a drug was started. Pick that drug on the first line, or remove the condition.";
@@ -89,12 +94,22 @@ export function whatIsMissing({ startDrug, conditions }: QuestionForm): string |
     if (c.kind === "patient") {
       if (!c.sex && !c.ageMin && !c.ageMax) return "Choose a sex or an age for the person, or remove that condition.";
       if (![c.ageMin, c.ageMax].every(isAge)) return "Ages need to be whole numbers from 0 to 90.";
+      if (c.ageMax && Number(c.ageMax) === 90) {
+        return "Everyone aged 90 or over is stored as 90, to protect them. Leave the oldest age blank, or use 89 or less.";
+      }
+      if (c.ageMin && c.ageMax && Number(c.ageMin) > Number(c.ageMax)) return "The youngest age is above the oldest age.";
     } else if (!c.code) {
       const name = c.kind === "lab" ? "test" : c.kind;
-      return `One condition still says “choose…”. Pick a ${name}, or remove that condition.`;
+      return `One condition is not finished. Pick a ${name}, or remove that condition.`;
     }
-    if (c.withinDays && !(Number.isInteger(Number(c.withinDays)) && Number(c.withinDays) > 0)) {
-      return "The number of days needs to be a whole number, 1 or more.";
+    const notNumber = [c.above, c.below].find((text) => text.trim() && !Number.isFinite(Number(text)));
+    if (notNumber) return `“${notNumber}” is not a number. Use a dot for decimals, such as 5.7.`;
+    if (c.above.trim() && c.below.trim() && Number(c.above) >= Number(c.below)) {
+      return "Nothing can be above and below those limits at once. “Above” needs to be the smaller number.";
+    }
+    const days = Number(c.withinDays);
+    if (c.withinDays && !(Number.isInteger(days) && days >= 1 && days <= MAX_DAYS)) {
+      return `The number of days needs to be a whole number from 1 to ${MAX_DAYS}.`;
     }
   }
   return null;
