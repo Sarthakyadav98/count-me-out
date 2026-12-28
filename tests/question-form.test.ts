@@ -1,11 +1,17 @@
 import { expect, test } from "vitest";
 
 import { parseQuestion } from "../src/query/question.ts";
-import { EXAMPLES, newCondition, toQuestion, whatIsMissing } from "../web/src/pages/question-form.ts";
+import { EXAMPLES, isEmpty, newCondition, toQuestion, whatIsMissing } from "../web/src/pages/question-form.ts";
 
 test.each(EXAMPLES)("the example '$title' is complete and accepted by the API", ({ form }) => {
   expect(whatIsMissing(form())).toBeNull();
   expect(() => parseQuestion(toQuestion(form()))).not.toThrow();
+});
+
+test("a form with nothing chosen is empty, and the API refuses it", () => {
+  const form = { startDrug: "", conditions: [] };
+  expect(isEmpty(form)).toBe(true);
+  expect(() => parseQuestion(toQuestion(form))).toThrow(/at least one/);
 });
 
 test("a drug on its own counts everyone who took it", () => {
@@ -15,7 +21,6 @@ test("a drug on its own counts everyone who took it", () => {
 });
 
 test.each([
-  ["nothing chosen", [], /empty/],
   ["no diagnosis picked", [newCondition()], /Pick a diagnosis/],
   ["an empty person", [newCondition({ kind: "patient" })], /sex or an age/],
   ["an impossible age", [newCondition({ kind: "patient", ageMin: "150" })], /0 to 90/],

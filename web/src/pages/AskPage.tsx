@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PageProps } from "../App.tsx";
 import { messageOf, postJson, useLoaded, type Answer, type Catalogue, type Reports } from "../api.ts";
 import {
-  EXAMPLES, newCondition, toQuestion, whatIsMissing, type Condition, type Kind, type QuestionForm, type Rule,
+  EXAMPLES, isEmpty, newCondition, toQuestion, whatIsMissing, type Condition, type Kind, type QuestionForm, type Rule,
 } from "./question-form.ts";
 import { Loading, number, PrimaryButton, Problem } from "../ui.tsx";
 import { PEOPLE, type View } from "../world/world.ts";
@@ -25,6 +25,7 @@ export function AskPage({ active }: PageProps) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showTotal, setShowTotal] = useState(false); // asked with nothing chosen
 
   const patients = reports?.pipeline?.rows.find(({ table }) => table === "patients")?.rows ?? null;
   const patientsPerFigure = patients ? patients / PEOPLE : null;
@@ -39,6 +40,7 @@ export function AskPage({ active }: PageProps) {
     setJson(null);
     setReply(null);
     setError(null);
+    setShowTotal(false);
   }
   function changeCondition(id: number, values: Partial<Condition>) {
     change({ ...form, conditions: form.conditions.map((c) => (c.id === id ? { ...c, ...values } : c)) });
@@ -47,6 +49,9 @@ export function AskPage({ active }: PageProps) {
   async function ask() {
     setError(null);
     setReply(null);
+    const empty = json === null && isEmpty(form);
+    setShowTotal(empty);
+    if (empty) return;
     const missing = json === null ? whatIsMissing(form) : null;
     if (missing) return setError(missing);
     setBusy(true);
@@ -142,6 +147,12 @@ export function AskPage({ active }: PageProps) {
           {json === null ? "Write it as JSON" : "Back to the form"}
         </TextButton>
       </div>
+      {showTotal && patients !== null && (
+        <p role="status" className="over-scene mt-7 max-w-2xl text-xl">
+          There are <strong className="text-lamp">{number(patients)} patients</strong> in total. Pick a drug or add a
+          condition to narrow it down.
+        </p>
+      )}
       {error && <Problem>{error}</Problem>}
       {reply && <Result {...reply} patientsPerFigure={patientsPerFigure} />}
       </div>

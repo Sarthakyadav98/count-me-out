@@ -76,12 +76,12 @@ export const EXAMPLES: { title: string; form: () => QuestionForm }[] = [
   },
 ];
 
+/** Nothing chosen yet. The API refuses this, because from a program it is probably a mistake. */
+export const isEmpty = (form: QuestionForm): boolean => !form.startDrug && form.conditions.length === 0;
+
 /** What still needs filling in, in words that match the form. Null when it is ready.
  *  This is only to help: the API checks every question again. */
 export function whatIsMissing({ startDrug, conditions }: QuestionForm): string | null {
-  if (!startDrug && conditions.length === 0) {
-    return "Your question is empty. Pick a drug, or press “Add a condition” to say who to count.";
-  }
   for (const c of conditions) {
     if (!startDrug && (c.timing || (c.kind === "patient" && c.ageWhen === "ageAtStart" && (c.ageMin || c.ageMax)))) {
       return "One condition depends on when a drug was started. Pick that drug on the first line, or remove the condition.";
