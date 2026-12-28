@@ -255,7 +255,7 @@ function Verdict({ run, name, secret, isOurs }: { run: AttackRun; name: string; 
           {refusal?.status !== "refused"
             ? "The counts do not point at one person."
             : isOurs
-              ? `It refuses because the question describes one person, not because of the answer. It would refuse the same way if ${name} did not have ${secret}, so you learn nothing.`
+              ? `It refuses because the question could single out one person, not because of the answer. It would refuse the same way if ${name} did not have ${secret}, so you learn nothing.`
               : refusal.reason}
         </p>
       </>
