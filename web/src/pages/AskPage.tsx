@@ -61,6 +61,7 @@ export function AskPage({ active }: PageProps) {
     <div className="shade-left min-h-screen">
       <div className="mx-auto max-w-7xl px-5 pt-24 pb-12 md:px-10">
       <div className="over-scene flex flex-wrap items-center gap-x-5 gap-y-2">
+        <span>Try one:</span>
         {EXAMPLES.map((example) => (
           <button
             key={example.title}
@@ -122,6 +123,12 @@ export function AskPage({ active }: PageProps) {
         <Sentence form={form} catalogue={catalogue} onChange={changeCondition} onDrug={(startDrug) => change({ ...form, startDrug })} />
       )}
 
+      {json === null && !editing && fitsSentence(form) && !reply && (
+        <p className="over-scene mt-5 max-w-3xl text-lg text-quiet">
+          Change any yellow word. Metformin is a common diabetes drug. HbA1c is a blood test that shows average
+          sugar over about three months, and above 5.7% is higher than normal.
+        </p>
+      )}
       <div className="over-scene mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <PrimaryButton onClick={ask} busy={busy}>{busy ? "Counting…" : "Count patients"}</PrimaryButton>
         {json === null && fitsSentence(form) && (
@@ -143,8 +150,7 @@ export function AskPage({ active }: PageProps) {
 /** Light up a share of the crowd that matches the answer. A refusal turns the light off. */
 function sceneFor(answer: Answer | null, patientsPerFigure: number | null): View {
   const above: View = {
-    camera: [3, 15, 25], lookAt: [1, -3.5, 0], crowd: null, beam: { on: "wander", radius: 3 },
-    tags: "none", exposed: null,
+    camera: [3, 15, 25], lookAt: [1, -3.5, 0], crowd: null, beam: null, tags: "none", exposed: null,
   };
   if (!answer) return above;
   if (answer.status === "refused") return { ...above, crowd: "0".repeat(PEOPLE), beam: null };
@@ -171,16 +177,19 @@ function Result({ meaning, answer, patientsPerFigure }: Reply & { patientsPerFig
           <p className="mt-4 text-2xl">patients{answer.approximate && ", approximately"}</p>
           {answer.note && <p className="mt-2 text-quiet">{answer.note}</p>}
           {patientsPerFigure && (
-            <p className="mt-2 text-quiet">Each figure stands for about {Math.round(patientsPerFigure)} patients.</p>
+            <p className="mt-2 text-quiet">
+              Out of {number(Math.round(patientsPerFigure * PEOPLE))}. Each figure in the crowd stands for about{" "}
+              {Math.round(patientsPerFigure)} patients.
+            </p>
           )}
         </>
       ) : (
         <>
           <p className="font-display text-5xl leading-none font-extrabold">The light stays off.</p>
-          <p className="mt-4 text-lg">{answer.reason}</p>
+          <p className="mt-4 text-lg">{answer.reason} A number that small could point to someone.</p>
         </>
       )}
-      <p className="mt-5 border-t border-line pt-4 text-quiet">We understood: {meaning}</p>
+      <p className="mt-5 border-t border-line pt-4 text-quiet">What we counted: {meaning}</p>
     </section>
   );
 }

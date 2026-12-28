@@ -59,6 +59,8 @@ export function standingAt(i: number): Spot {
 
 export interface World {
   show(view: View): void;
+  /** Stop everything that moves by itself. Camera moves between views become cuts. */
+  setStill(still: boolean): void;
   /** Keep an HTML label beside one figure. */
   follow(label: HTMLElement, figure: number): () => void;
   dispose(): void;
@@ -77,7 +79,7 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.setClearColor(NIGHT);
 
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scene = new Scene();
   scene.fog = new Fog(NIGHT, 22, 62);
   const camera = new PerspectiveCamera(38, 1, 0.1, 120);
@@ -124,10 +126,10 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
     sway.lerp(pointer, glide(2));
     eye.lerp(scratch.set(...view.camera), glide(1.9));
     gaze.lerp(scratch.set(...view.lookAt), glide(1.9));
-    camera.position.set(eye.x + sway.x * 0.7, eye.y - sway.y * 0.35, eye.z);
+    camera.position.set(eye.x + sway.x * 0.35, eye.y - sway.y * 0.18, eye.z);
     camera.lookAt(gaze);
 
-    crowd.update(view, glide, now / 1000);
+    crowd.update(view, glide, calm ? 0 : now / 1000);
     beam.update(view, glide, calm ? 0 : now / 1000);
     tags.update(view, glide);
     if (!calm) dust.rotation.y = now / 90_000;
@@ -152,6 +154,7 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
     camera.updateProjectionMatrix();
   }
   const watchPointer = (event: PointerEvent): void => {
+    if (calm) return;
     pointer.set((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1);
   };
   const pauseWhenHidden = (): void => {
@@ -162,7 +165,7 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
 
   const sizeWatcher = new ResizeObserver(resize);
   sizeWatcher.observe(canvas);
-  if (!calm) addEventListener("pointermove", watchPointer);
+  addEventListener("pointermove", watchPointer);
   document.addEventListener("visibilitychange", pauseWhenHidden);
   resize();
   frame = requestAnimationFrame(draw);
@@ -170,6 +173,10 @@ export function createWorld(canvas: HTMLCanvasElement): World | null {
   return {
     show(next) {
       view = next;
+    },
+    setStill(still) {
+      calm = still;
+      if (still) pointer.set(0, 0);
     },
     follow(label, figure) {
       labels.set(label, figure);
@@ -298,7 +305,7 @@ function makeBeam() {
     cone,
     update({ beam }: View, glide: Glide, time: number): void {
       if (beam) {
-        if (beam.on === "wander") goal.set(Math.sin(time * 0.23) * 8, 0, 2 + Math.sin(time * 0.37) * 4);
+        if (beam.on === "wander") goal.set(Math.sin(time * 0.12) * 7, 0, 2 + Math.sin(time * 0.17) * 3);
         else {
           const [x, z] = typeof beam.on === "number" ? standingAt(beam.on) : beam.on;
           goal.set(x, 0, z);
@@ -324,7 +331,7 @@ function makeBeam() {
 // --- Name tags and dust ---
 
 function makeTags() {
-  const wearers = Array.from({ length: 48 }, (_, i) => 578 - i * 11 - ((i * i) % 5)).filter((i) => i >= 0);
+  const wearers = Array.from({ length: 26 }, (_, i) => 578 - i * 21 - ((i * i) % 5)).filter((i) => i >= 0);
   const sprites = wearers.map((figure, i) => {
     const sprite = new Sprite(new SpriteMaterial({ map: nameTag(NAMES[i % NAMES.length]!), transparent: true, opacity: 0 }));
     const [x, z] = standingAt(figure);
@@ -367,7 +374,7 @@ function nameTag(name: string): CanvasTexture {
 }
 
 function makeDust(): Points {
-  const spots = Array.from({ length: 420 * 3 }, (_, i) => {
+  const spots = Array.from({ length: 200 * 3 }, (_, i) => {
     const random = (((Math.sin((i + 1) * 91.17) * 47453.5453) % 1) + 1) % 1;
     return i % 3 === 1 ? random * 14 : (random - 0.5) * 52;
   });

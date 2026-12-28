@@ -78,36 +78,40 @@ export function StoryPage({ active }: PageProps) {
       <section className="over-scene flex min-h-screen flex-col items-center px-5 pt-[17vh] text-center">
         <h1 className="text-[clamp(3.5rem,12vw,10.5rem)] leading-[0.86] font-extrabold">Count Me Out</h1>
         <p className="mt-6 max-w-xl text-xl md:text-2xl">
-          Ask what thousands of patient records say, without learning who anyone is.
+          Hospital records can answer questions that help everyone. This tool gives researchers the answers, and
+          never the people.
         </p>
-        <p className="mt-auto pb-8 text-quiet">Scroll to walk through the crowd</p>
+        <p className="mt-auto pb-8 text-quiet">Scroll to see how it works</p>
       </section>
 
       <Scene title="Every record is checked.">
-        {rowsIn ? `${number(rowsIn)} rows came in. ` : ""}Wrong units, impossible dates and copies are pulled
-        out, and each one is written down with a reason.
+        {rowsIn ? `${number(rowsIn)} rows of patient records come in. ` : ""}Impossible dates, wrong units and
+        repeated rows are fixed or pulled out. Each one is written down with a reason.
       </Scene>
       <Scene title="Then the names come off." right>
-        Names, addresses and ID numbers are replaced. Every date moves, but the time between events stays true.
+        Names, addresses and ID numbers are replaced with made-up ones. Each person's dates are all moved by the
+        same secret number of days, so the time between two events is still right.
       </Scene>
-      <Scene title="Researchers only get a count.">
-        How many adults with type 2 diabetes still had high blood sugar after starting metformin?
+      <Scene title="Researchers only get a number.">
+        For example: how many adults with diabetes still had high blood sugar after starting metformin, a common
+        diabetes drug?
         {answer?.status === "answered" && (
           <strong className="mt-2 block font-display text-8xl leading-none text-lamp">{number(answer.count)}</strong>
         )}
-        <span className="mt-2 block">That number is all the system will ever say.</span>
+        <span className="mt-2 block">No names. No list. Just how many.</span>
         <More to="/ask">Ask your own question</More>
       </Scene>
-      <Scene title="But counts can find you." accent>
-        Count everyone. Count everyone except her. Subtract, and one person is left standing in the light.
+      <Scene title="But numbers can still find you." accent>
+        Count everyone with diabetes. Count them again, leaving out Maya. If the number drops by one, you know
+        she has it.
         {subtract && (
-          <> With only the usual rule, {subtract.basicRule.exposed} of {subtract.targets} patients we targeted were exposed.</>
+          <> We tried this on {subtract.targets} patients. It worked on {subtract.basicRule.exposed}.</>
         )}
         <More to="/attack">Try the attack yourself</More>
       </Scene>
       <Scene title="So our light never lands on fewer than ten.">
-        A question that singles out a small group is refused, whatever the answer would have been. So even the
-        refusal says nothing.
+        If a question describes so few people that it points at someone, we refuse it. We refuse it whether or not
+        they have the illness, so the refusal gives nothing away either.
         <More to="/proof">See the proof</More>
       </Scene>
     </div>

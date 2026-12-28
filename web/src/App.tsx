@@ -1,11 +1,11 @@
-import type { ComponentType, MouseEvent, ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
 
 import { AskPage } from "./pages/AskPage.tsx";
 import { AttackPage } from "./pages/AttackPage.tsx";
 import { ProofPage } from "./pages/ProofPage.tsx";
 import { StoryPage } from "./pages/StoryPage.tsx";
 import { goTo, usePath } from "./router.ts";
-import { WorldProvider } from "./world/WorldProvider.tsx";
+import { useWorld, WorldProvider } from "./world/WorldProvider.tsx";
 
 export interface PageProps {
   active: boolean;
@@ -37,6 +37,7 @@ export function App() {
                 {page.title}
               </Link>
             ))}
+            <MotionSwitch />
           </nav>
         </div>
       </header>
@@ -49,6 +50,22 @@ export function App() {
         ))}
       </main>
     </WorldProvider>
+  );
+}
+
+/** Some people cannot read beside moving things. This stops all of it. */
+function MotionSwitch() {
+  const world = useWorld();
+  const [still, setStill] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => world?.setStill(still), [world, still]);
+  if (!world) return null;
+  return (
+    <button
+      type="button" aria-pressed={still} onClick={() => setStill(!still)}
+      className="ml-3 hidden cursor-pointer border border-line px-3 text-sm text-quiet hover:text-moon md:block"
+    >
+      {still ? "Motion off" : "Motion on"}
+    </button>
   );
 }
 
