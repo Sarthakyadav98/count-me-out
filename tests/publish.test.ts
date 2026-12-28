@@ -85,9 +85,14 @@ test("ages of 90 and over are grouped, and the birth date is withheld", async ()
   expect(await query("SELECT age FROM observations")).toEqual([{ age: 90 }]);
 });
 
-test("ECG traces are withheld", async () => {
+test("ECG traces, and scores that add up to an exact age, are withheld", async () => {
   const result = await runPipeline({
-    observations: [{}, { CODE: "29303009", TYPE: "text", VALUE: "0.01 0.02", UNITS: "" }],
+    observations: [
+      {},
+      { CODE: "29303009", TYPE: "text", VALUE: "0.01 0.02", UNITS: "" },
+      { CODE: "QALY", VALUE: "80.5", UNITS: "a" },
+      { CODE: "DALY", VALUE: "14.5", UNITS: "a" },
+    ],
   });
   expect(result.published).toBe(true);
   expect(await query("SELECT code FROM observations")).toEqual([{ code: "4548-4" }]);

@@ -6,7 +6,11 @@ export const OLDEST_AGE = 90;
 
 /** Tests whose values could identify someone even without a name. */
 const WITHHELD_TESTS = [
-  { code: "29303009", why: "an ECG trace works like a fingerprint" },
+  { code: "29303009", what: "ECG traces", why: "a trace works like a fingerprint" },
+  // Years lived in good health + years lost to illness = the patient's exact age,
+  // which would undo the grouping of everyone aged 90 or over.
+  { code: "QALY", what: "quality-of-life years", why: "added to DALY they give the exact age" },
+  { code: "DALY", what: "disability years", why: "added to QALY they give the exact age" },
 ] as const;
 
 /** The same codes as an SQL list. */
@@ -90,6 +94,13 @@ export async function privatise(db: Database): Promise<PrivacyAction[]> {
     ORDER BY person.public_id, record_date, code
   `);
 
+  const withheld: PrivacyAction[] = [];
+  for (const { code, what, why } of WITHHELD_TESTS) {
+    withheld.push({
+      action: `Withheld ${what}: ${why}`,
+      rows: await db.count("SELECT count(*) FROM clean_observations WHERE code = $1", [code]),
+    });
+  }
   return [
     {
       action: "Patients given a made-up ID and one date shift",
@@ -99,10 +110,7 @@ export async function privatise(db: Database): Promise<PrivacyAction[]> {
       action: "Visits and payers given a made-up ID",
       rows: await db.count("SELECT count(*) FROM identities.id_map WHERE kind <> 'patient'"),
     },
-    {
-      action: "ECG traces withheld",
-      rows: await db.count(`SELECT count(*) FROM clean_observations WHERE code IN (${WITHHELD_CODES})`),
-    },
+    ...withheld,
     {
       action: `Patients who reached ${OLDEST_AGE}: birth date withheld, age shown as ${OLDEST_AGE}`,
       rows: await db.count("SELECT count(*) FROM person WHERE reached_oldest_age"),
